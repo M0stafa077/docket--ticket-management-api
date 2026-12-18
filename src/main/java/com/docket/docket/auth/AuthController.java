@@ -11,6 +11,7 @@ import com.docket.docket.auth.dto.LoginRequest;
 import com.docket.docket.auth.dto.RefreshRequest;
 import com.docket.docket.auth.dto.RegisterRequest;
 import com.docket.docket.auth.dto.TokenResponse;
+import com.docket.docket.common.api.ApiResponse;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,18 +26,18 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    TokenResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
+    ApiResponse<TokenResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ApiResponse.ok(authService.register(request));
     }
 
     @PostMapping("/login")
-    TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    ApiResponse<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ApiResponse.ok(authService.login(request));
     }
 
     @PostMapping("/refresh")
-    TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
-        return tokenService.refresh(request.refreshToken());
+    ApiResponse<TokenResponse> refresh(@Valid @RequestBody RefreshRequest request) {
+        return ApiResponse.ok(tokenService.refresh(request.refreshToken()));
     }
 
     @PostMapping("/logout")

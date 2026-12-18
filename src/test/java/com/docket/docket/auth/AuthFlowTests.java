@@ -51,9 +51,9 @@ class AuthFlowTests {
 
         me(tokens.access())
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.email").value(email))
-            .andExpect(jsonPath("$.systemRole").value("USER"))
-            .andExpect(jsonPath("$.passwordHash").doesNotExist());
+            .andExpect(jsonPath("$.data.email").value(email))
+            .andExpect(jsonPath("$.data.systemRole").value("USER"))
+            .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
     }
 
     @Test
@@ -281,7 +281,7 @@ class AuthFlowTests {
 
     private static Tokens tokens(ResultActions result) throws Exception {
         String json = result.andReturn().getResponse().getContentAsString();
-        return new Tokens(JsonPath.read(json, "$.accessToken"), JsonPath.read(json, "$.refreshToken"));
+        return new Tokens(JsonPath.read(json, "$.data.accessToken"), JsonPath.read(json, "$.data.refreshToken"));
     }
 
     private static String registerBody(String email, String password) {
