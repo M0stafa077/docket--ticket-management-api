@@ -1,5 +1,7 @@
 package com.docket.docket.tenant.repositories;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,6 +16,12 @@ public interface TenantMembershipRepository extends JpaRepository<TenantMembersh
 
     @EntityGraph(attributePaths = "tenant")
     Page<TenantMembership> findByUserId(UUID userId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "user")
+    Page<TenantMembership> findByTenantId(UUID tenantId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "user")
+    List<TenantMembership> findByTenantIdAndUserIdIn(UUID tenantId, Collection<UUID> userIds);
 
     @EntityGraph(attributePaths = "tenant")
     Optional<TenantMembership> findByTenantIdAndUserId(UUID tenantId, UUID userId);
