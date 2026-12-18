@@ -80,8 +80,9 @@ public class SecurityConfig {
 
     private static BearerTokenResolver bearerTokenResolver() {
         var defaultResolver = new DefaultBearerTokenResolver();
+        var builder = PathPatternRequestMatcher.withDefaults();
         var publicPaths = new OrRequestMatcher(Arrays.stream(PUBLIC_PATHS)
-            .<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher)
+            .<RequestMatcher>map(path -> builder.matcher(HttpMethod.POST, path))
             .toList());
         return request -> publicPaths.matches(request) ? null : defaultResolver.resolve(request);
     }
