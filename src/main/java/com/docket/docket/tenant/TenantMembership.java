@@ -5,7 +5,9 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.BaseEntity;
 import com.docket.docket.tenant.dto.TenantDto;
+import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
+import com.docket.docket.tenant.exceptions.TenantAccessDeniedException;
 import com.docket.docket.user.User;
 
 import jakarta.persistence.Column;
@@ -51,6 +53,13 @@ public class TenantMembership extends BaseEntity {
         membership.user = user;
         membership.role = role;
         return membership;
+    }
+
+    public TenantMembership require(TenantPermission permission) {
+        if (!role.can(permission)) {
+            throw new TenantAccessDeniedException();
+        }
+        return this;
     }
 
     public TenantDto toTenantDto() {

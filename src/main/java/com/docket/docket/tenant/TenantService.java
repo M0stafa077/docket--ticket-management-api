@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.tenant.dto.TenantDto;
+import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
-import com.docket.docket.tenant.exceptions.TenantAccessDeniedException;
 import com.docket.docket.tenant.exceptions.TenantNotFoundException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.tenant.repositories.TenantRepository;
@@ -39,9 +39,7 @@ public class TenantService {
     @Transactional
     public TenantDto rename(UUID tenantId, String name, User user) {
         TenantMembership membership = membershipOf(tenantId, user);
-        if (membership.getRole() == TenantRole.MEMBER) {
-            throw new TenantAccessDeniedException();
-        }
+        membership.require(TenantPermission.RENAME_TENANT);
         membership.getTenant().rename(name);
         return membership.toTenantDto();
     }
@@ -49,9 +47,7 @@ public class TenantService {
     @Transactional
     public void delete(UUID tenantId, User user) {
         TenantMembership membership = membershipOf(tenantId, user);
-        if (membership.getRole() != TenantRole.OWNER) {
-            throw new TenantAccessDeniedException();
-        }
+        membership.require(TenantPermission.DELETE_TENANT);
         tenants.delete(membership.getTenant());
     }
 
