@@ -1,5 +1,8 @@
 package com.docket.docket.group;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import com.docket.docket.common.BaseEntity;
 import com.docket.docket.user.User;
 
@@ -26,6 +29,7 @@ public class GroupMember extends BaseEntity {
     
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "group_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Group group;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

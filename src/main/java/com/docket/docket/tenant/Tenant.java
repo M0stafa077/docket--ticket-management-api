@@ -25,4 +25,15 @@ public class Tenant extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
+
+    public static Tenant of(String name, User createdBy) {
+        Tenant tenant = new Tenant();
+        tenant.name = name;
+        tenant.createdBy = createdBy;
+        return tenant;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
 }

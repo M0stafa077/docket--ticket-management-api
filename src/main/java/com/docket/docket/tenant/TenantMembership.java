@@ -1,6 +1,10 @@
 package com.docket.docket.tenant;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import com.docket.docket.common.BaseEntity;
+import com.docket.docket.tenant.dto.TenantDto;
 import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.user.User;
 
@@ -30,6 +34,7 @@ public class TenantMembership extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tenant_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Tenant tenant;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -39,4 +44,16 @@ public class TenantMembership extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TenantRole role;
+
+    public static TenantMembership of(Tenant tenant, User user, TenantRole role) {
+        TenantMembership membership = new TenantMembership();
+        membership.tenant = tenant;
+        membership.user = user;
+        membership.role = role;
+        return membership;
+    }
+
+    public TenantDto toTenantDto() {
+        return new TenantDto(tenant.getId(), tenant.getName(), role);
+    }
 }
