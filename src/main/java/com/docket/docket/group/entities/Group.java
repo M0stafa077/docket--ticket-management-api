@@ -4,6 +4,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.group.dtos.GroupDto;
 import com.docket.docket.tenant.entities.Tenant;
 
 import jakarta.persistence.Column;
@@ -35,4 +36,19 @@ public class Group extends BaseEntity {
     @JoinColumn(name = "tenant_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Tenant tenant;
+
+    public static Group of(Tenant tenant, String name) {
+        Group group = new Group();
+        group.tenant = tenant;
+        group.name = name;
+        return group;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
+    public GroupDto toDto() {
+        return new GroupDto(getId(), name);
+    }
 }

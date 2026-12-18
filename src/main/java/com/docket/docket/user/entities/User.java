@@ -11,6 +11,7 @@ import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.tenant.entities.Tenant;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.user.dtos.UserDto;
+import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.enums.SystemRole;
 
 import jakarta.persistence.Column;
@@ -74,5 +75,9 @@ public class User extends BaseEntity {
             email,
             systemRole
         );
+    }
+
+    public UserSummaryDto toSummaryDto() {
+        return new UserSummaryDto(getId(), firstName, lastName, email);
     }
 }

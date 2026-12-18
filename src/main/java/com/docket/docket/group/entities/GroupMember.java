@@ -39,4 +39,12 @@ public class GroupMember extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "added_by")
     private User addedBy;
+
+    public static GroupMember of(Group group, User user, User addedBy) {
+        GroupMember member = new GroupMember();
+        member.group = group;
+        member.user = user;
+        member.addedBy = addedBy;
+        return member;
+    }
 }
