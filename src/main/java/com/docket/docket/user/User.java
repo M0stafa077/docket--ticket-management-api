@@ -1,0 +1,67 @@
+package com.docket.docket.user;
+
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
+import com.docket.docket.common.BaseEntity;
+import com.docket.docket.tenant.Tenant;
+import com.docket.docket.tenant.TenantMembership;
+import com.docket.docket.user.enums.SystemRole;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "users")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class User extends BaseEntity {
+
+    private String firstName;
+
+    private String lastName;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    private SystemRole systemRole;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pinned_tenant_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private Tenant pinnedTenant;
+
+    @OneToMany(mappedBy = "user")
+    private Set<TenantMembership> memberships = new HashSet<>();
+
+    public static User register(String firstName, String lastName, String email, String passwordHash) {
+        User user = new User();
+        user.firstName = firstName;
+        user.lastName = lastName;
+        user.email = normalizeEmail(email);
+        user.passwordHash = passwordHash;
+        user.systemRole = SystemRole.USER;
+        return user;
+    }
+
+    public static String normalizeEmail(String email) {
+        return email.toLowerCase(Locale.ROOT);
+    }
+}

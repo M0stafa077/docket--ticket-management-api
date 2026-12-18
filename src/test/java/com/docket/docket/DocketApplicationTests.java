@@ -1,9 +1,10 @@
 package com.docket.docket;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+import com.docket.docket.support.IntegrationTest;
+
+@IntegrationTest
 class DocketApplicationTests {
 
     @Test
