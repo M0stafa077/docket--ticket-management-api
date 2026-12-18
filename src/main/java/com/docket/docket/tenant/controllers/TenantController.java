@@ -1,6 +1,5 @@
 package com.docket.docket.tenant.controllers;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -16,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
+import com.docket.docket.common.api.PageDto;
+import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.tenant.dtos.TenantDto;
 import com.docket.docket.tenant.dtos.TenantRequest;
 import com.docket.docket.tenant.services.TenantService;
@@ -41,8 +42,8 @@ public class TenantController {
     }
 
     @GetMapping
-    ApiResponse<List<TenantDto>> list(@CurrentUser User user) {
-        return ApiResponse.ok(tenantService.list(user));
+    ApiResponse<PageDto<TenantDto>> list(@Valid PageQuery page, @CurrentUser User user) {
+        return ApiResponse.ok(tenantService.list(user, page));
     }
 
     @PatchMapping("/{id}")

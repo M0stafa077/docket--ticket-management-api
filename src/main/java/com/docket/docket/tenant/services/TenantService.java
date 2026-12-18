@@ -1,11 +1,13 @@
 package com.docket.docket.tenant.services;
 
-import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.docket.docket.common.api.PageDto;
+import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.tenant.dtos.TenantDto;
 import com.docket.docket.tenant.entities.Tenant;
 import com.docket.docket.tenant.entities.TenantMembership;
@@ -24,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TenantService {
 
+    private static final Sort BY_CREATED_AT = Sort.by("createdAt");
+
     private final TenantRepository tenants;
     private final TenantMembershipRepository memberships;
     private final UserRepository users;
@@ -35,22 +39,21 @@ public class TenantService {
     }
 
     @Transactional(readOnly = true)
-    public List<TenantDto> list(User user) {
-        return tenantsOf(user.getId());
+    public PageDto<TenantDto> list(User user, PageQuery page) {
+        return tenantsOf(user.getId(), page);
     }
 
     @Transactional(readOnly = true)
-    public List<TenantDto> listForUser(UUID userId) {
+    public PageDto<TenantDto> listForUser(UUID userId, PageQuery page) {
         if (!users.existsById(userId)) {
             throw new UserNotFoundException();
         }
-        return tenantsOf(userId);
+        return tenantsOf(userId, page);
     }
 
-    private List<TenantDto> tenantsOf(UUID userId) {
-        return memberships.findByUserId(userId).stream()
-            .map(TenantMembership::toTenantDto)
-            .toList();
+    private PageDto<TenantDto> tenantsOf(UUID userId, PageQuery page) {
+        return PageDto.of(memberships.findByUserId(userId, page.toPageable(BY_CREATED_AT))
+            .map(TenantMembership::toTenantDto));
     }
 
     @Transactional

@@ -1,6 +1,5 @@
 package com.docket.docket.tenant.controllers;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,9 +9,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.docket.docket.auth.annotations.AdminOnly;
 import com.docket.docket.common.api.ApiResponse;
+import com.docket.docket.common.api.PageDto;
+import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.tenant.services.TenantService;
 import com.docket.docket.tenant.dtos.TenantDto;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @AdminOnly
@@ -24,7 +26,7 @@ public class AdminTenantController {
     private final TenantService tenantService;
 
     @GetMapping("/users/{userId}/tenants")
-    ApiResponse<List<TenantDto>> listForUser(@PathVariable UUID userId) {
-        return ApiResponse.ok(tenantService.listForUser(userId));
+    ApiResponse<PageDto<TenantDto>> listForUser(@PathVariable UUID userId, @Valid PageQuery page) {
+        return ApiResponse.ok(tenantService.listForUser(userId, page));
     }
 }
