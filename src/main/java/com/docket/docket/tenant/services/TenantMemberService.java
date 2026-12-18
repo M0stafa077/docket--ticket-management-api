@@ -6,22 +6,28 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.tenant.dtos.TenantDto;
 import com.docket.docket.tenant.dtos.TenantMemberDto;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
+import com.docket.docket.tenant.events.TenantMemberRemovedEvent;
+import com.docket.docket.tenant.exceptions.CannotTransferToSelfException;
+import com.docket.docket.tenant.exceptions.OwnerCannotLeaveException;
 import com.docket.docket.tenant.exceptions.TenantMemberNotFoundException;
 import com.docket.docket.tenant.exceptions.UseOwnershipTransferException;
 import com.docket.docket.tenant.exceptions.UserNotInTenantException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.tenant.repositories.TenantRepository;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.user.repositories.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +40,8 @@ public class TenantMemberService {
     private final TenantRepository tenants;
     private final TenantMembershipRepository memberships;
     private final TenantAccess access;
+    private final UserRepository users;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public PageDto<TenantMemberDto> list(UUID tenantId, PageQuery page, User user) {
@@ -56,6 +64,53 @@ public class TenantMemberService {
         }
         target.changeRole(role);
         return target.toMemberDto();
+    }
+
+    @Transactional
+    public void remove(UUID tenantId, UUID userId, User actor) {
+        if (userId.equals(actor.getId())) {
+            leave(tenantId, actor);
+            return;
+        }
+        tenants.lockById(tenantId);
+        TenantMembership actorMembership = access.require(tenantId, actor, TenantPermission.REMOVE_MEMBERS);
+        TenantMembership target = memberships.findByTenantIdAndUserId(tenantId, userId)
+            .orElseThrow(TenantMemberNotFoundException::new);
+        if (target.getRole() != TenantRole.MEMBER) {
+            actorMembership.require(TenantPermission.REMOVE_ADMINS);
+        }
+        removeMembership(target);
+    }
+
+    @Transactional
+    public void leave(UUID tenantId, User user) {
+        tenants.lockById(tenantId);
+        removeMembership(access.membershipOf(tenantId, user));
+    }
+
+    @Transactional
+    public TenantDto transferOwnership(UUID tenantId, UUID targetUserId, User user) {
+        tenants.lockById(tenantId);
+        TenantMembership caller = access.require(tenantId, user, TenantPermission.TRANSFER_OWNERSHIP);
+        if (targetUserId.equals(user.getId())) {
+            throw new CannotTransferToSelfException();
+        }
+        TenantMembership target = memberships.findByTenantIdAndUserId(tenantId, targetUserId)
+            .orElseThrow(TenantMemberNotFoundException::new);
+        target.changeRole(TenantRole.OWNER);
+        caller.changeRole(TenantRole.ADMIN);
+        return caller.toTenantDto();
+    }
+
+    private void removeMembership(TenantMembership membership) {
+        if (membership.getRole() == TenantRole.OWNER) {
+            throw new OwnerCannotLeaveException();
+        }
+        UUID tenantId = membership.getTenant().getId();
+        UUID userId = membership.getUser().getId();
+        memberships.delete(membership);
+        users.clearPinnedTenant(userId, tenantId);
+        events.publishEvent(new TenantMemberRemovedEvent(tenantId, userId));
     }
 
     @Transactional(readOnly = true)

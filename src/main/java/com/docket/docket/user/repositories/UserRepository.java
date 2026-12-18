@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,4 +21,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
         where u.email = :email
         """)
     Optional<User> findByEmailWithTenants(@Param("email") String email);
+
+    @Modifying
+    @Query("update User u set u.pinnedTenant = null where u.id = :userId and u.pinnedTenant.id = :tenantId")
+    int clearPinnedTenant(@Param("userId") UUID userId, @Param("tenantId") UUID tenantId);
 }

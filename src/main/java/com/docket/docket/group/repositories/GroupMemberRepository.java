@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,4 +23,12 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, UUID> 
     Set<UUID> findUserIdsIn(@Param("groupId") UUID groupId, @Param("userIds") Collection<UUID> userIds);
 
     long deleteByGroupIdAndUserId(UUID groupId, UUID userId);
+
+    @Modifying
+    @Query("""
+        delete from GroupMember gm
+        where gm.user.id = :userId
+        and gm.group.id in (select g.id from Group g where g.tenant.id = :tenantId)
+        """)
+    int deleteAllInTenant(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId);
 }

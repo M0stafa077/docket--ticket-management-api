@@ -89,8 +89,14 @@ public class ProjectService {
         return project;
     }
 
-    private Project findInTenant(UUID tenantId, UUID projectId) {
+    @Transactional(readOnly = true)
+    public Project findInTenant(UUID tenantId, UUID projectId) {
         return projects.findByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+    }
+
+    @Transactional
+    public Project lockInTenant(UUID tenantId, UUID projectId) {
+        return projects.lockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
     }
 
     private static String derivedSlug(String name) {
