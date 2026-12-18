@@ -17,4 +17,6 @@ public interface TenantMembershipRepository extends JpaRepository<TenantMembersh
 
     @EntityGraph(attributePaths = "tenant")
     Optional<TenantMembership> findByTenantIdAndUserId(UUID tenantId, UUID userId);
+
+    boolean existsByTenantIdAndUserEmail(UUID tenantId, String email);
 }
