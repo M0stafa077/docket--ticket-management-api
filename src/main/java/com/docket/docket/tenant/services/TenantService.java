@@ -8,11 +8,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.tenant.dtos.AdminTenantDto;
 import com.docket.docket.tenant.dtos.TenantDto;
 import com.docket.docket.tenant.entities.Tenant;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
+import com.docket.docket.tenant.exceptions.TenantNotFoundException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.tenant.repositories.TenantRepository;
 import com.docket.docket.user.entities.User;
@@ -49,6 +51,18 @@ public class TenantService {
             throw new UserNotFoundException();
         }
         return tenantsOf(userId, page);
+    }
+
+    @Transactional(readOnly = true)
+    public PageDto<AdminTenantDto> listAll(PageQuery page) {
+        return PageDto.of(tenants.findAll(page.toPageable(BY_CREATED_AT)).map(Tenant::toAdminDto));
+    }
+
+    @Transactional(readOnly = true)
+    public void requireExists(UUID tenantId) {
+        if (!tenants.existsById(tenantId)) {
+            throw new TenantNotFoundException();
+        }
     }
 
     private PageDto<TenantDto> tenantsOf(UUID userId, PageQuery page) {

@@ -1,6 +1,7 @@
 package com.docket.docket.tenant.entities;
 
 import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.tenant.dtos.AdminTenantDto;
 import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.Column;
@@ -35,5 +36,9 @@ public class Tenant extends BaseEntity {
 
     public void rename(String name) {
         this.name = name;
+    }
+
+    public AdminTenantDto toAdminDto() {
+        return new AdminTenantDto(getId(), name, getCreatedAt());
     }
 }

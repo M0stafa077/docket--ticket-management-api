@@ -22,6 +22,7 @@ import com.docket.docket.tenant.events.TenantMemberRemovedEvent;
 import com.docket.docket.tenant.exceptions.CannotTransferToSelfException;
 import com.docket.docket.tenant.exceptions.OwnerCannotLeaveException;
 import com.docket.docket.tenant.exceptions.TenantMemberNotFoundException;
+import com.docket.docket.tenant.exceptions.TenantNotFoundException;
 import com.docket.docket.tenant.exceptions.UseOwnershipTransferException;
 import com.docket.docket.tenant.exceptions.UserNotInTenantException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
@@ -46,6 +47,15 @@ public class TenantMemberService {
     @Transactional(readOnly = true)
     public PageDto<TenantMemberDto> list(UUID tenantId, PageQuery page, User user) {
         access.membershipOf(tenantId, user);
+        return PageDto.of(memberships.findByTenantId(tenantId, page.toPageable(BY_CREATED_AT))
+            .map(TenantMembership::toMemberDto));
+    }
+
+    @Transactional(readOnly = true)
+    public PageDto<TenantMemberDto> listForAdmin(UUID tenantId, PageQuery page) {
+        if (!tenants.existsById(tenantId)) {
+            throw new TenantNotFoundException();
+        }
         return PageDto.of(memberships.findByTenantId(tenantId, page.toPageable(BY_CREATED_AT))
             .map(TenantMembership::toMemberDto));
     }

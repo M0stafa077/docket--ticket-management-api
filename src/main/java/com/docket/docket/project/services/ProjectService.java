@@ -25,6 +25,7 @@ import com.docket.docket.project.repositories.ProjectRepository;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.services.TenantAccess;
+import com.docket.docket.tenant.services.TenantService;
 import com.docket.docket.user.entities.User;
 
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class ProjectService {
     private final ProjectRepository projects;
     private final ProjectMemberRepository projectMembers;
     private final TenantAccess access;
+    private final TenantService tenantService;
 
     @Transactional
     public ProjectDto create(UUID tenantId, ProjectRequest request, User user) {
@@ -56,6 +58,12 @@ public class ProjectService {
             ? projects.findByTenantId(tenantId, pageable)
             : projects.findVisibleTo(tenantId, user.getId(), pageable);
         return PageDto.of(found.map(Project::toDto));
+    }
+
+    @Transactional(readOnly = true)
+    public PageDto<ProjectDto> listForAdmin(UUID tenantId, PageQuery page) {
+        tenantService.requireExists(tenantId);
+        return PageDto.of(projects.findByTenantId(tenantId, page.toPageable(BY_NAME)).map(Project::toDto));
     }
 
     @Transactional(readOnly = true)

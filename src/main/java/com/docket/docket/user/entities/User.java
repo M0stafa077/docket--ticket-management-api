@@ -63,6 +63,10 @@ public class User extends BaseEntity {
         return user;
     }
 
+    public void changeSystemRole(SystemRole systemRole) {
+        this.systemRole = systemRole;
+    }
+
     public static String normalizeEmail(String email) {
         return email.toLowerCase(Locale.ROOT);
     }

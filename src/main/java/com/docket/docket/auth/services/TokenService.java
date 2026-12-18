@@ -7,6 +7,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -63,6 +64,11 @@ public class TokenService {
     @Transactional
     public void revoke(String rawToken) {
         refreshTokens.revoke(hash(rawToken), Instant.now());
+    }
+
+    @Transactional
+    public void revokeAllOf(UUID userId) {
+        refreshTokens.revokeAllOfUser(userId, Instant.now());
     }
 
     private String createAccessToken(User user, Instant now) {
