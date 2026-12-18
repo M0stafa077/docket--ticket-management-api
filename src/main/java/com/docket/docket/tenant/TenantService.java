@@ -13,6 +13,8 @@ import com.docket.docket.tenant.exceptions.TenantNotFoundException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.tenant.repositories.TenantRepository;
 import com.docket.docket.user.User;
+import com.docket.docket.user.UserRepository;
+import com.docket.docket.user.exceptions.UserNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +24,7 @@ public class TenantService {
 
     private final TenantRepository tenants;
     private final TenantMembershipRepository memberships;
+    private final UserRepository users;
 
     @Transactional
     public TenantDto create(String name, User user) {
@@ -31,7 +34,19 @@ public class TenantService {
 
     @Transactional(readOnly = true)
     public List<TenantDto> list(User user) {
-        return memberships.findByUserId(user.getId()).stream()
+        return tenantsOf(user.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TenantDto> listForUser(UUID userId) {
+        if (!users.existsById(userId)) {
+            throw new UserNotFoundException();
+        }
+        return tenantsOf(userId);
+    }
+
+    private List<TenantDto> tenantsOf(UUID userId) {
+        return memberships.findByUserId(userId).stream()
             .map(TenantMembership::toTenantDto)
             .toList();
     }
