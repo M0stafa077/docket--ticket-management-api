@@ -5,7 +5,14 @@ import java.util.Set;
 
 public enum TenantRole {
     OWNER(EnumSet.allOf(TenantPermission.class)),
-    ADMIN(EnumSet.of(TenantPermission.RENAME_TENANT)),
+    ADMIN(EnumSet.of(
+        TenantPermission.RENAME_TENANT,
+        TenantPermission.INVITE_MEMBERS,
+        TenantPermission.REMOVE_MEMBERS,
+        TenantPermission.MANAGE_GROUPS,
+        TenantPermission.MANAGE_PROJECTS,
+        TenantPermission.VIEW_ALL_PROJECTS
+    )),
     MEMBER(EnumSet.noneOf(TenantPermission.class));
 
     private final Set<TenantPermission> permissions;

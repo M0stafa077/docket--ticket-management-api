@@ -13,7 +13,6 @@ import com.docket.docket.tenant.entities.Tenant;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
-import com.docket.docket.tenant.exceptions.TenantNotFoundException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.tenant.repositories.TenantRepository;
 import com.docket.docket.user.entities.User;
@@ -31,6 +30,7 @@ public class TenantService {
     private final TenantRepository tenants;
     private final TenantMembershipRepository memberships;
     private final UserRepository users;
+    private final TenantAccess access;
 
     @Transactional
     public TenantDto create(String name, User user) {
@@ -58,21 +58,14 @@ public class TenantService {
 
     @Transactional
     public TenantDto rename(UUID tenantId, String name, User user) {
-        TenantMembership membership = membershipOf(tenantId, user);
-        membership.require(TenantPermission.RENAME_TENANT);
+        TenantMembership membership = access.require(tenantId, user, TenantPermission.RENAME_TENANT);
         membership.getTenant().rename(name);
         return membership.toTenantDto();
     }
 
     @Transactional
     public void delete(UUID tenantId, User user) {
-        TenantMembership membership = membershipOf(tenantId, user);
-        membership.require(TenantPermission.DELETE_TENANT);
+        TenantMembership membership = access.require(tenantId, user, TenantPermission.DELETE_TENANT);
         tenants.delete(membership.getTenant());
-    }
-
-    private TenantMembership membershipOf(UUID tenantId, User user) {
-        return memberships.findByTenantIdAndUserId(tenantId, user.getId())
-            .orElseThrow(TenantNotFoundException::new);
     }
 }
