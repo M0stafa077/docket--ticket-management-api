@@ -1,4 +1,4 @@
-package com.docket.docket.tenant;
+package com.docket.docket.tenant.controllers;
 
 import java.util.List;
 import java.util.UUID;
@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.docket.docket.auth.annotations.AdminOnly;
 import com.docket.docket.common.api.ApiResponse;
-import com.docket.docket.tenant.dto.TenantDto;
+import com.docket.docket.tenant.services.TenantService;
+import com.docket.docket.tenant.dtos.TenantDto;
 
 import lombok.RequiredArgsConstructor;
 

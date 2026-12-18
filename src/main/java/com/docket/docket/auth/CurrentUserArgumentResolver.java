@@ -13,8 +13,8 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.auth.exceptions.AuthenticationRequiredException;
-import com.docket.docket.user.User;
-import com.docket.docket.user.UserRepository;
+import com.docket.docket.user.entities.User;
+import com.docket.docket.user.repositories.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 

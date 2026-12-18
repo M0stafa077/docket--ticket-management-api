@@ -1,4 +1,4 @@
-package com.docket.docket.common;
+package com.docket.docket.common.entities;
 
 import java.time.Instant;
 import java.util.UUID;

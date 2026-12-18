@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.dto;
+package com.docket.docket.tenant.dtos;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

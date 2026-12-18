@@ -7,10 +7,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.docket.docket.auth.dto.LoginRequest;
-import com.docket.docket.auth.dto.RefreshRequest;
-import com.docket.docket.auth.dto.RegisterRequest;
-import com.docket.docket.auth.dto.TokenResponse;
+import com.docket.docket.auth.dtos.LoginRequest;
+import com.docket.docket.auth.dtos.RefreshRequest;
+import com.docket.docket.auth.dtos.RegisterRequest;
+import com.docket.docket.auth.dtos.TokenResponse;
+import com.docket.docket.auth.services.AuthService;
+import com.docket.docket.auth.services.TokenService;
 import com.docket.docket.common.api.ApiResponse;
 
 import jakarta.validation.Valid;

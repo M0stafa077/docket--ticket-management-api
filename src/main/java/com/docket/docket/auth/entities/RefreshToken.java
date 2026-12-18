@@ -1,12 +1,12 @@
-package com.docket.docket.auth;
+package com.docket.docket.auth.entities;
 
 import java.time.Instant;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-import com.docket.docket.common.BaseEntity;
-import com.docket.docket.user.User;
+import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,7 +38,7 @@ public class RefreshToken extends BaseEntity {
 
     private Instant revokedAt;
 
-    RefreshToken(User user, String tokenHash, Instant expiresAt) {
+    public RefreshToken(User user, String tokenHash, Instant expiresAt) {
         this.user = user;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;

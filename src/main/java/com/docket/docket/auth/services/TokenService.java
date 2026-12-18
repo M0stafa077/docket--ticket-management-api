@@ -1,4 +1,4 @@
-package com.docket.docket.auth;
+package com.docket.docket.auth.services;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -14,9 +14,13 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.docket.docket.auth.dto.TokenResponse;
+import com.docket.docket.auth.JwtConfig;
+import com.docket.docket.auth.JwtProperties;
+import com.docket.docket.auth.dtos.TokenResponse;
+import com.docket.docket.auth.entities.RefreshToken;
 import com.docket.docket.auth.exceptions.InvalidRefreshTokenException;
-import com.docket.docket.user.User;
+import com.docket.docket.auth.repositories.RefreshTokenRepository;
+import com.docket.docket.user.entities.User;
 
 import lombok.RequiredArgsConstructor;
 

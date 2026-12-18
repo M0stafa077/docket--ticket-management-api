@@ -1,12 +1,11 @@
-package com.docket.docket.group;
+package com.docket.docket.group.entities;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-import com.docket.docket.common.BaseEntity;
-import com.docket.docket.tenant.Tenant;
+import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.user.entities.User;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -19,20 +18,25 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(
-    name = "groups",
+    name = "group_members",
     uniqueConstraints = @UniqueConstraint(
-        columnNames = { "tenant_id", "name" }
+        columnNames = {  "group_id", "user_id" }
     )
 )
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Group extends BaseEntity {
-
-    @Column(nullable = false)
-    private String name;
+public class GroupMember extends BaseEntity {
+    
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "group_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Group group;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tenant_id", nullable = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
-    private Tenant tenant;
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "added_by")
+    private User addedBy;
 }

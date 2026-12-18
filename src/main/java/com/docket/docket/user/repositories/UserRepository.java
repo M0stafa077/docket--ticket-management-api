@@ -1,4 +1,4 @@
-package com.docket.docket.user;
+package com.docket.docket.user.repositories;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import com.docket.docket.user.entities.User;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 

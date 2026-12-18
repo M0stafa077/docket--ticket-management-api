@@ -1,4 +1,4 @@
-package com.docket.docket.user;
+package com.docket.docket.user.controllers;
 
 import java.util.List;
 
@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.docket.docket.auth.annotations.AdminOnly;
 import com.docket.docket.common.api.ApiResponse;
-import com.docket.docket.user.dto.UserDto;
+import com.docket.docket.user.dtos.UserDto;
+import com.docket.docket.user.entities.User;
+import com.docket.docket.user.repositories.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 

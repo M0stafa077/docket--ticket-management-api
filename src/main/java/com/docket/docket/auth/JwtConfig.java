@@ -19,7 +19,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 @EnableConfigurationProperties(JwtProperties.class)
 public class JwtConfig {
 
-    static final String ROLE_CLAIM = "role";
+    public static final String ROLE_CLAIM = "role";
 
     private static final int MIN_KEY_BYTES = 32;
 

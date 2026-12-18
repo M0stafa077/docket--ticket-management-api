@@ -1,14 +1,14 @@
-package com.docket.docket.tenant;
+package com.docket.docket.tenant.entities;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-import com.docket.docket.common.BaseEntity;
-import com.docket.docket.tenant.dto.TenantDto;
+import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.tenant.dtos.TenantDto;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.tenant.exceptions.TenantAccessDeniedException;
-import com.docket.docket.user.User;
+import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

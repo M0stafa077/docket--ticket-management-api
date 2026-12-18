@@ -1,4 +1,4 @@
-package com.docket.docket.auth;
+package com.docket.docket.auth.services;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -10,13 +10,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.docket.docket.auth.dto.LoginRequest;
-import com.docket.docket.auth.dto.RegisterRequest;
-import com.docket.docket.auth.dto.TokenResponse;
+import com.docket.docket.auth.dtos.LoginRequest;
+import com.docket.docket.auth.dtos.RegisterRequest;
+import com.docket.docket.auth.dtos.TokenResponse;
 import com.docket.docket.auth.exceptions.EmailAlreadyRegisteredException;
 import com.docket.docket.auth.exceptions.InvalidCredentialsException;
-import com.docket.docket.user.User;
-import com.docket.docket.user.UserRepository;
+import com.docket.docket.user.entities.User;
+import com.docket.docket.user.repositories.UserRepository;
 
 @Service
 public class AuthService {

@@ -1,4 +1,4 @@
-package com.docket.docket.tenant;
+package com.docket.docket.tenant.services;
 
 import java.util.List;
 import java.util.UUID;
@@ -6,14 +6,16 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.docket.docket.tenant.dto.TenantDto;
+import com.docket.docket.tenant.dtos.TenantDto;
+import com.docket.docket.tenant.entities.Tenant;
+import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.tenant.exceptions.TenantNotFoundException;
 import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.tenant.repositories.TenantRepository;
-import com.docket.docket.user.User;
-import com.docket.docket.user.UserRepository;
+import com.docket.docket.user.entities.User;
+import com.docket.docket.user.repositories.UserRepository;
 import com.docket.docket.user.exceptions.UserNotFoundException;
 
 import lombok.RequiredArgsConstructor;

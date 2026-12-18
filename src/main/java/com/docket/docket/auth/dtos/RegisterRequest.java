@@ -1,4 +1,4 @@
-package com.docket.docket.auth.dto;
+package com.docket.docket.auth.dtos;
 
 import java.nio.charset.StandardCharsets;
 

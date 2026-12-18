@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.docket.docket.tenant.TenantMembership;
+import com.docket.docket.tenant.entities.TenantMembership;
 
 public interface TenantMembershipRepository extends JpaRepository<TenantMembership, UUID> {
 

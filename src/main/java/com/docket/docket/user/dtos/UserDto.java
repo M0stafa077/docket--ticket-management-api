@@ -1,4 +1,4 @@
-package com.docket.docket.user.dto;
+package com.docket.docket.user.dtos;
 
 import java.util.UUID;
 

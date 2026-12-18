@@ -1,7 +1,7 @@
-package com.docket.docket.tenant;
+package com.docket.docket.tenant.entities;
 
-import com.docket.docket.common.BaseEntity;
-import com.docket.docket.user.User;
+import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

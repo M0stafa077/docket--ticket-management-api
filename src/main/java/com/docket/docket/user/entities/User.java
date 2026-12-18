@@ -1,4 +1,4 @@
-package com.docket.docket.user;
+package com.docket.docket.user.entities;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -7,10 +7,10 @@ import java.util.Set;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-import com.docket.docket.common.BaseEntity;
-import com.docket.docket.tenant.Tenant;
-import com.docket.docket.tenant.TenantMembership;
-import com.docket.docket.user.dto.UserDto;
+import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.tenant.entities.Tenant;
+import com.docket.docket.tenant.entities.TenantMembership;
+import com.docket.docket.user.dtos.UserDto;
 import com.docket.docket.user.enums.SystemRole;
 
 import jakarta.persistence.Column;
