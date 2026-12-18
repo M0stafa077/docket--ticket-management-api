@@ -10,6 +10,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import com.docket.docket.common.BaseEntity;
 import com.docket.docket.tenant.Tenant;
 import com.docket.docket.tenant.TenantMembership;
+import com.docket.docket.user.dto.UserDto;
 import com.docket.docket.user.enums.SystemRole;
 
 import jakarta.persistence.Column;
@@ -63,5 +64,15 @@ public class User extends BaseEntity {
 
     public static String normalizeEmail(String email) {
         return email.toLowerCase(Locale.ROOT);
+    }
+
+    public UserDto toDto() {
+        return new UserDto(
+            getId(),
+            firstName,
+            lastName,
+            email,
+            systemRole
+        );
     }
 }
