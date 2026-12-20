@@ -1,13 +1,17 @@
 package com.docket.docket.ticket.entities;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.project.entities.Project;
+import com.docket.docket.ticket.dtos.LabelDto;
 import com.docket.docket.ticket.dtos.TicketDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
 import com.docket.docket.ticket.enums.TicketChangeReason;
@@ -23,7 +27,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -66,6 +73,16 @@ public class Ticket extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
+
+    @ManyToMany
+    @JoinTable(
+        name = "ticket_labels",
+        joinColumns = @JoinColumn(name = "ticket_id"),
+        inverseJoinColumns = @JoinColumn(name = "label_id")
+    )
+    @OrderBy("name, id")
+    @Getter(AccessLevel.NONE)
+    private Set<Label> labels = new LinkedHashSet<>();
 
     public static Ticket of(
         Project project,
@@ -153,12 +170,13 @@ public class Ticket extends BaseEntity {
             dueDate,
             assigneeSummary(),
             createdBy.toSummaryDto(),
+            labels.stream().map(Label::toDto).toList(),
             getCreatedAt(),
             getUpdatedAt()
         );
     }
 
-    public TicketSummaryDto toSummaryDto() {
+    public TicketSummaryDto toSummaryDto(List<LabelDto> labelDtos) {
         return new TicketSummaryDto(
             getId(),
             project.getId(),
@@ -168,6 +186,7 @@ public class Ticket extends BaseEntity {
             dueDate,
             assigneeSummary(),
             createdBy.toSummaryDto(),
+            labelDtos,
             getCreatedAt(),
             getUpdatedAt()
         );

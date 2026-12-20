@@ -2,6 +2,7 @@ package com.docket.docket.ticket.dtos;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import com.docket.docket.ticket.enums.TicketPriority;
@@ -18,6 +19,7 @@ public record TicketDto(
     LocalDate dueDate,
     UserSummaryDto assignee,
     UserSummaryDto createdBy,
+    List<LabelDto> labels,
     Instant createdAt,
     Instant updatedAt
 ) {

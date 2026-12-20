@@ -24,8 +24,12 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     @EntityGraph(attributePaths = { "createdBy", "assignee" })
     Page<Ticket> findByProjectId(UUID projectId, Pageable pageable);
 
-    @EntityGraph(attributePaths = { "createdBy", "assignee" })
+    @EntityGraph(attributePaths = { "createdBy", "assignee", "labels" })
     Optional<Ticket> findByIdAndProjectId(UUID id, UUID projectId);
+
+    @Query("select new com.docket.docket.ticket.repositories.TicketLabel(t.id, l)"
+        + " from Ticket t join t.labels l where t.id in :ticketIds order by l.name, l.id")
+    List<TicketLabel> findLabelsByTicketIds(@Param("ticketIds") Collection<UUID> ticketIds);
 
     boolean existsByIdAndProjectId(UUID id, UUID projectId);
 
