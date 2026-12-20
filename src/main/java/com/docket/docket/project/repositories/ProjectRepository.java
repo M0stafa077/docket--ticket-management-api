@@ -26,13 +26,15 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 
     Optional<Project> findByIdAndTenantId(UUID id, UUID tenantId);
 
+    boolean existsByIdAndTenantId(UUID id, UUID tenantId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
-    Optional<Project> lockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+    Optional<Project> pessimisticWriteLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
 
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
-    Optional<Project> lockSharedByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+    Optional<Project> pessimisticReadLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
 
     @Query(
         value = "select p from Project p join User u on u.id = :userId where p.tenant.id = :tenantId and "
@@ -42,7 +44,11 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     )
     Page<Project> findVisibleTo(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId, Pageable pageable);
 
-    @Query("select count(p) > 0 from Project p join User u on u.id = :userId where p.id = :projectId and "
-        + HAS_ACCESS)
-    boolean hasAccess(@Param("projectId") UUID projectId, @Param("userId") UUID userId);
+    @Query("select count(p) > 0 from Project p join User u on u.id = :userId"
+        + " where p.id = :projectId and p.tenant.id = :tenantId and " + HAS_ACCESS)
+    boolean hasAccess(
+        @Param("tenantId") UUID tenantId,
+        @Param("projectId") UUID projectId,
+        @Param("userId") UUID userId
+    );
 }

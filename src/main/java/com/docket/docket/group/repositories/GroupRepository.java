@@ -22,5 +22,5 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from Group g where g.id = :id and g.tenant.id = :tenantId")
-    Optional<Group> lockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+    Optional<Group> pessimisticWriteLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
 }

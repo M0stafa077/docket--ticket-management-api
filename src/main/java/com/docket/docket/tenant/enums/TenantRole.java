@@ -1,7 +1,9 @@
 package com.docket.docket.tenant.enums;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public enum TenantRole {
     OWNER(EnumSet.allOf(TenantPermission.class)),
@@ -20,6 +22,12 @@ public enum TenantRole {
 
     TenantRole(Set<TenantPermission> permissions) {
         this.permissions = permissions;
+    }
+
+    public static Set<TenantRole> allWith(TenantPermission permission) {
+        return Arrays.stream(values())
+            .filter(role -> role.can(permission))
+            .collect(Collectors.toUnmodifiableSet());
     }
 
     public boolean can(TenantPermission permission) {

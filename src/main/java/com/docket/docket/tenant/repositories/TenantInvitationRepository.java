@@ -34,5 +34,5 @@ public interface TenantInvitationRepository extends JpaRepository<TenantInvitati
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from TenantInvitation i join fetch i.tenant where i.id = :id")
-    Optional<TenantInvitation> lockById(@Param("id") UUID id);
+    Optional<TenantInvitation> pessimisticWriteLockById(@Param("id") UUID id);
 }

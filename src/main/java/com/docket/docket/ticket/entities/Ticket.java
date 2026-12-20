@@ -10,9 +10,11 @@ import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.project.entities.Project;
 import com.docket.docket.ticket.dtos.TicketDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
+import com.docket.docket.ticket.enums.TicketChangeReason;
 import com.docket.docket.ticket.enums.TicketField;
 import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.Column;
@@ -57,6 +59,10 @@ public class Ticket extends BaseEntity {
 
     private LocalDate dueDate;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assignee_id")
+    private User assignee;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
@@ -68,6 +74,7 @@ public class Ticket extends BaseEntity {
         TicketStatus status,
         TicketPriority priority,
         LocalDate dueDate,
+        User assignee,
         User createdBy
     ) {
         Ticket ticket = new Ticket();
@@ -77,6 +84,7 @@ public class Ticket extends BaseEntity {
         ticket.status = status;
         ticket.priority = priority;
         ticket.dueDate = dueDate;
+        ticket.assignee = assignee;
         ticket.createdBy = createdBy;
         return ticket;
     }
@@ -107,6 +115,33 @@ public class Ticket extends BaseEntity {
         return TicketChange.between(this, TicketField.DUE_DATE, oldDueDate, newDueDate, actor);
     }
 
+    public Optional<TicketChange> assignTo(User newAssignee, User actor) {
+        if (assignee != null && assignee.getId().equals(newAssignee.getId())) {
+            return Optional.empty();
+        }
+        return Optional.of(replaceAssignee(newAssignee, null, actor));
+    }
+
+    public Optional<TicketChange> unassign(User actor) {
+        if (assignee == null) return Optional.empty();
+
+        return Optional.of(replaceAssignee(null, null, actor));
+    }
+
+    public TicketChange unassignAfterAccessLoss(User actor) {
+        return replaceAssignee(null, TicketChangeReason.ACCESS_LOST, actor);
+    }
+
+    private TicketChange replaceAssignee(User newAssignee, TicketChangeReason reason, User actor) {
+        User oldAssignee = assignee;
+        assignee = newAssignee;
+        return TicketChange.ofAssignee(this, oldAssignee, newAssignee, reason, actor);
+    }
+
+    private UserSummaryDto assigneeSummary() {
+        return assignee == null ? null : assignee.toSummaryDto();
+    }
+
     public TicketDto toDto() {
         return new TicketDto(
             getId(),
@@ -116,6 +151,7 @@ public class Ticket extends BaseEntity {
             status,
             priority,
             dueDate,
+            assigneeSummary(),
             createdBy.toSummaryDto(),
             getCreatedAt(),
             getUpdatedAt()
@@ -130,6 +166,7 @@ public class Ticket extends BaseEntity {
             status,
             priority,
             dueDate,
+            assigneeSummary(),
             createdBy.toSummaryDto(),
             getCreatedAt(),
             getUpdatedAt()

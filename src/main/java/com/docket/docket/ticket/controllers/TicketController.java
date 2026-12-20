@@ -18,6 +18,7 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.ticket.dtos.AssigneeRequest;
 import com.docket.docket.ticket.dtos.CreateTicketRequest;
 import com.docket.docket.ticket.dtos.DueDateRequest;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
@@ -109,6 +110,27 @@ public class TicketController {
         @CurrentUser User user
     ) {
         return ApiResponse.ok(ticketService.clearDueDate(tenantId, projectId, ticketId, user));
+    }
+
+    @PutMapping("/{ticketId}/assignee")
+    ApiResponse<TicketDto> assign(
+        @PathVariable UUID tenantId,
+        @PathVariable UUID projectId,
+        @PathVariable UUID ticketId,
+        @Valid @RequestBody AssigneeRequest request,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(ticketService.assign(tenantId, projectId, ticketId, request.userId(), user));
+    }
+
+    @DeleteMapping("/{ticketId}/assignee")
+    ApiResponse<TicketDto> unassign(
+        @PathVariable UUID tenantId,
+        @PathVariable UUID projectId,
+        @PathVariable UUID ticketId,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(ticketService.unassign(tenantId, projectId, ticketId, user));
     }
 
     @GetMapping("/{ticketId}/history")

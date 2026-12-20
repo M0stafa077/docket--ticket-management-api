@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,9 @@ import com.docket.docket.group.repositories.GroupMemberRepository;
 import com.docket.docket.group.repositories.GroupRepository;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
+import com.docket.docket.tenant.events.AccessReducedEvent;
 import com.docket.docket.tenant.services.TenantAccess;
+import com.docket.docket.tenant.services.TenantLock;
 import com.docket.docket.tenant.services.TenantMemberService;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
@@ -40,7 +43,9 @@ public class GroupService {
     private final GroupRepository groups;
     private final GroupMemberRepository groupMembers;
     private final TenantAccess access;
+    private final TenantLock tenantLock;
     private final TenantMemberService tenantMembers;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public GroupDto create(UUID tenantId, String name, User user) {
@@ -64,8 +69,10 @@ public class GroupService {
 
     @Transactional
     public void delete(UUID tenantId, UUID groupId, User user) {
+        tenantLock.pessimisticWrite(tenantId);
         access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
         groups.delete(lockInTenant(tenantId, groupId));
+        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +85,7 @@ public class GroupService {
 
     @Transactional
     public AddedDto addMembers(UUID tenantId, UUID groupId, List<UUID> userIds, User user) {
+        tenantLock.pessimisticRead(tenantId);
         access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
         Group group = lockInTenant(tenantId, groupId);
         List<User> users = tenantMembers.requireMembers(tenantId, userIds);
@@ -92,9 +100,11 @@ public class GroupService {
 
     @Transactional
     public void removeMember(UUID tenantId, UUID groupId, UUID userId, User user) {
+        tenantLock.pessimisticWrite(tenantId);
         access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
         findInTenant(tenantId, groupId);
         groupMembers.deleteByGroupIdAndUserId(groupId, userId);
+        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -103,7 +113,7 @@ public class GroupService {
     }
 
     private Group lockInTenant(UUID tenantId, UUID groupId) {
-        return groups.lockByIdAndTenantId(groupId, tenantId).orElseThrow(GroupNotFoundException::new);
+        return groups.pessimisticWriteLockByIdAndTenantId(groupId, tenantId).orElseThrow(GroupNotFoundException::new);
     }
 
     private Group saveUnique(Group group) {

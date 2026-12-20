@@ -11,6 +11,6 @@ import com.docket.docket.ticket.entities.TicketChange;
 
 public interface TicketChangeRepository extends JpaRepository<TicketChange, UUID> {
 
-    @EntityGraph(attributePaths = "changedBy")
+    @EntityGraph(attributePaths = { "changedBy", "oldAssignee", "newAssignee" })
     Page<TicketChange> findByTicketId(UUID ticketId, Pageable pageable);
 }

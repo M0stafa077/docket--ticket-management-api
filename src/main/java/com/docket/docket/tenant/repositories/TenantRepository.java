@@ -16,5 +16,9 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Tenant t where t.id = :id")
-    Optional<Tenant> lockById(@Param("id") UUID id);
+    Optional<Tenant> pessimisticWriteLockById(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select t from Tenant t where t.id = :id")
+    Optional<Tenant> pessimisticReadLockById(@Param("id") UUID id);
 }

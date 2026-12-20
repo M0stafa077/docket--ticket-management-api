@@ -26,6 +26,7 @@ import com.docket.docket.project.repositories.ProjectRepository;
 import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.services.TenantAccess;
+import com.docket.docket.tenant.services.TenantLock;
 import com.docket.docket.tenant.services.TenantService;
 import com.docket.docket.user.entities.User;
 
@@ -42,6 +43,7 @@ public class ProjectService {
     private final ProjectRepository projects;
     private final ProjectMemberRepository projectMembers;
     private final TenantAccess access;
+    private final TenantLock tenantLock;
     private final TenantService tenantService;
 
     @Transactional
@@ -71,7 +73,8 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public ProjectDto get(UUID tenantId, UUID projectId, User user) {
-        return findAccessible(tenantId, projectId, user).toDto();
+        requireAccess(tenantId, projectId, user);
+        return findInTenant(tenantId, projectId).toDto();
     }
 
     @Transactional
@@ -85,6 +88,7 @@ public class ProjectService {
 
     @Transactional
     public void delete(UUID tenantId, UUID projectId, User user) {
+        tenantLock.pessimisticRead(tenantId);
         access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
         projects.delete(findInTenant(tenantId, projectId));
         UUID userId = user.getId();
@@ -93,14 +97,14 @@ public class ProjectService {
     }
 
     @Transactional(readOnly = true)
-    public Project findAccessible(UUID tenantId, UUID projectId, User user) {
+    public void requireAccess(UUID tenantId, UUID projectId, User user) {
         TenantMembership membership = access.membershipOf(tenantId, user);
-        Project project = findInTenant(tenantId, projectId);
-        if (!membership.getRole().can(TenantPermission.VIEW_ALL_PROJECTS)
-            && !projects.hasAccess(projectId, user.getId())) {
+        boolean accessible = membership.getRole().can(TenantPermission.VIEW_ALL_PROJECTS)
+            ? projects.existsByIdAndTenantId(projectId, tenantId)
+            : projects.hasAccess(tenantId, projectId, user.getId());
+        if (!accessible) {
             throw new ProjectNotFoundException();
         }
-        return project;
     }
 
     @Transactional(readOnly = true)
@@ -110,12 +114,12 @@ public class ProjectService {
 
     @Transactional
     public Project lockInTenant(UUID tenantId, UUID projectId) {
-        return projects.lockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+        return projects.pessimisticWriteLockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
     }
 
     @Transactional
     public Project lockSharedInTenant(UUID tenantId, UUID projectId) {
-        return projects.lockSharedByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+        return projects.pessimisticReadLockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
     }
 
     private static String derivedSlug(String name) {

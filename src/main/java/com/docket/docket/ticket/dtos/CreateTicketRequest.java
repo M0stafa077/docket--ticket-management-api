@@ -1,6 +1,7 @@
 package com.docket.docket.ticket.dtos;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.enums.TicketPriority;
@@ -23,7 +24,8 @@ public record CreateTicketRequest(
 
     TicketStatus status,
     TicketPriority priority,
-    LocalDate dueDate
+    LocalDate dueDate,
+    UUID assigneeId
 ) {
 
     @AssertTrue(message = TicketRules.DUE_DATE_MESSAGE)

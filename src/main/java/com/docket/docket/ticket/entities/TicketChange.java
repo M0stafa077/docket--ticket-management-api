@@ -8,6 +8,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
+import com.docket.docket.ticket.enums.TicketChangeReason;
 import com.docket.docket.ticket.enums.TicketField;
 import com.docket.docket.user.entities.User;
 
@@ -42,6 +43,17 @@ public class TicketChange extends BaseEntity {
 
     private String newValue;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "old_assignee_id")
+    private User oldAssignee;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "new_assignee_id")
+    private User newAssignee;
+
+    @Enumerated(EnumType.STRING)
+    private TicketChangeReason reason;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "changed_by", nullable = false)
     private User changedBy;
@@ -56,13 +68,32 @@ public class TicketChange extends BaseEntity {
         if (Objects.equals(oldValue, newValue)) {
             return Optional.empty();
         }
+        TicketChange change = of(ticket, field, changedBy);
+        change.oldValue = Objects.toString(oldValue, null);
+        change.newValue = Objects.toString(newValue, null);
+        return Optional.of(change);
+    }
+
+    static TicketChange ofAssignee(
+        Ticket ticket,
+        User oldAssignee,
+        User newAssignee,
+        TicketChangeReason reason,
+        User changedBy
+    ) {
+        TicketChange change = of(ticket, TicketField.ASSIGNEE, changedBy);
+        change.oldAssignee = oldAssignee;
+        change.newAssignee = newAssignee;
+        change.reason = reason;
+        return change;
+    }
+
+    private static TicketChange of(Ticket ticket, TicketField field, User changedBy) {
         TicketChange change = new TicketChange();
         change.ticket = ticket;
         change.field = field;
-        change.oldValue = Objects.toString(oldValue, null);
-        change.newValue = Objects.toString(newValue, null);
         change.changedBy = changedBy;
-        return Optional.of(change);
+        return change;
     }
 
     public TicketChangeDto toDto() {
@@ -71,6 +102,9 @@ public class TicketChange extends BaseEntity {
             field,
             oldValue,
             newValue,
+            oldAssignee == null ? null : oldAssignee.toSummaryDto(),
+            newAssignee == null ? null : newAssignee.toSummaryDto(),
+            reason,
             changedBy.toSummaryDto(),
             getCreatedAt()
         );

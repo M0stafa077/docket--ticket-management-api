@@ -15,6 +15,7 @@ public record TicketSummaryDto(
     TicketStatus status,
     TicketPriority priority,
     LocalDate dueDate,
+    UserSummaryDto assignee,
     UserSummaryDto createdBy,
     Instant createdAt,
     Instant updatedAt

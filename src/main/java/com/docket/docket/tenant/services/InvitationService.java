@@ -105,7 +105,7 @@ public class InvitationService {
     }
 
     private TenantInvitation openInvitationOf(UUID invitationId, User user) {
-        return invitations.lockById(invitationId)
+        return invitations.pessimisticWriteLockById(invitationId)
             .filter(found -> found.getEmail().equals(user.getEmail()) && found.isOpen(Instant.now()))
             .orElseThrow(InvitationNotFoundException::new);
     }

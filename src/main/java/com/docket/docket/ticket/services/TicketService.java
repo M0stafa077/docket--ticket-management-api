@@ -15,6 +15,7 @@ import com.docket.docket.project.entities.Project;
 import com.docket.docket.project.services.ProjectService;
 import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.services.TenantAccess;
+import com.docket.docket.tenant.services.TenantLock;
 import com.docket.docket.ticket.dtos.CreateTicketRequest;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
 import com.docket.docket.ticket.dtos.TicketDto;
@@ -42,12 +43,20 @@ public class TicketService {
     private final TicketRepository tickets;
     private final TicketChangeRepository changes;
     private final ProjectService projectService;
+    private final AssigneeService assigneeService;
     private final TenantAccess access;
+    private final TenantLock tenantLock;
 
     @Transactional
     public TicketDto create(UUID tenantId, UUID projectId, CreateTicketRequest request, User user) {
-        projectService.findAccessible(tenantId, projectId, user);
+        if (request.assigneeId() != null) {
+            tenantLock.pessimisticRead(tenantId);
+        }
+        projectService.requireAccess(tenantId, projectId, user);
         Project project = projectService.lockSharedInTenant(tenantId, projectId);
+        User assignee = request.assigneeId() == null
+            ? null
+            : assigneeService.requireAssignable(projectId, request.assigneeId());
         Ticket ticket = Ticket.of(
             project,
             request.title(),
@@ -55,6 +64,7 @@ public class TicketService {
             Objects.requireNonNullElse(request.status(), TicketStatus.BACKLOG),
             Objects.requireNonNullElse(request.priority(), TicketPriority.NO_PRIORITY),
             request.dueDate(),
+            assignee,
             user
         );
         return tickets.saveAndFlush(ticket).toDto();
@@ -62,19 +72,25 @@ public class TicketService {
 
     @Transactional(readOnly = true)
     public PageDto<TicketSummaryDto> list(UUID tenantId, UUID projectId, PageQuery page, User user) {
-        projectService.findAccessible(tenantId, projectId, user);
+        projectService.requireAccess(tenantId, projectId, user);
         return PageDto.of(tickets.findByProjectId(projectId, page.toPageable(NEWEST_FIRST))
             .map(Ticket::toSummaryDto));
     }
 
     @Transactional(readOnly = true)
     public TicketDto get(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        return findAccessible(tenantId, projectId, ticketId, user).toDto();
+        projectService.requireAccess(tenantId, projectId, user);
+        return tickets.findByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new).toDto();
     }
 
     @Transactional
     public TicketDto update(UUID tenantId, UUID projectId, UUID ticketId, UpdateTicketRequest request, User user) {
+        boolean setsOpenStatus = request.status() != null && request.status().isOpen();
+        if (setsOpenStatus) {
+            tenantLock.pessimisticRead(tenantId);
+        }
         Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
+        boolean reopens = setsOpenStatus && !ticket.getStatus().isOpen();
         if (request.title() != null) {
             ticket.changeTitle(request.title());
         }
@@ -87,6 +103,33 @@ public class TicketService {
         if (request.priority() != null) {
             ticket.changePriority(request.priority(), user).ifPresent(changes::save);
         }
+        if (reopens && ticket.getAssignee() != null
+            && !assigneeService.isAssignable(projectId, ticket.getAssignee().getId())) {
+            changes.save(ticket.unassignAfterAccessLoss(user));
+        }
+        return tickets.saveAndFlush(ticket).toDto();
+    }
+
+    @Transactional
+    public TicketDto assign(
+        UUID tenantId,
+        UUID projectId,
+        UUID ticketId,
+        UUID assigneeId,
+        User user
+    ) {
+        tenantLock.pessimisticRead(tenantId);
+        projectService.requireAccess(tenantId, projectId, user);
+        User assignee = assigneeService.requireAssignable(projectId, assigneeId);
+        Ticket ticket = lockInProject(projectId, ticketId);
+        ticket.assignTo(assignee, user).ifPresent(changes::save);
+        return tickets.saveAndFlush(ticket).toDto();
+    }
+
+    @Transactional
+    public TicketDto unassign(UUID tenantId, UUID projectId, UUID ticketId, User user) {
+        Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
+        ticket.unassign(user).ifPresent(changes::save);
         return tickets.saveAndFlush(ticket).toDto();
     }
 
@@ -108,7 +151,10 @@ public class TicketService {
         PageQuery page,
         User user
     ) {
-        findAccessible(tenantId, projectId, ticketId, user);
+        projectService.requireAccess(tenantId, projectId, user);
+        if (!tickets.existsByIdAndProjectId(ticketId, projectId)) {
+            throw new TicketNotFoundException();
+        }
         return PageDto.of(changes.findByTicketId(ticketId, page.toPageable(NEWEST_FIRST))
             .map(TicketChange::toDto));
     }
@@ -129,13 +175,12 @@ public class TicketService {
         return tickets.saveAndFlush(ticket).toDto();
     }
 
-    private Ticket findAccessible(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        projectService.findAccessible(tenantId, projectId, user);
-        return tickets.findByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new);
+    private Ticket lockAccessible(UUID tenantId, UUID projectId, UUID ticketId, User user) {
+        projectService.requireAccess(tenantId, projectId, user);
+        return lockInProject(projectId, ticketId);
     }
 
-    private Ticket lockAccessible(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        projectService.findAccessible(tenantId, projectId, user);
-        return tickets.lockByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new);
+    private Ticket lockInProject(UUID projectId, UUID ticketId) {
+        return tickets.pessimisticWriteLockByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new);
     }
 }
