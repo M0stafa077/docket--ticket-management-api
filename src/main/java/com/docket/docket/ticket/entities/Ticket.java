@@ -1,0 +1,138 @@
+package com.docket.docket.ticket.entities;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
+import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.project.entities.Project;
+import com.docket.docket.ticket.dtos.TicketDto;
+import com.docket.docket.ticket.dtos.TicketSummaryDto;
+import com.docket.docket.ticket.enums.TicketField;
+import com.docket.docket.ticket.enums.TicketPriority;
+import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.user.entities.User;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "tickets")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Ticket extends BaseEntity {
+
+    public static final int TITLE_MAX_LENGTH = 255;
+    public static final int BODY_MAX_LENGTH = 20_000;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "project_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Project project;
+
+    @Column(nullable = false, length = TITLE_MAX_LENGTH)
+    private String title;
+
+    @Column(nullable = false, length = BODY_MAX_LENGTH)
+    private String body;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TicketStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TicketPriority priority;
+
+    private LocalDate dueDate;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by", nullable = false)
+    private User createdBy;
+
+    public static Ticket of(
+        Project project,
+        String title,
+        String body,
+        TicketStatus status,
+        TicketPriority priority,
+        LocalDate dueDate,
+        User createdBy
+    ) {
+        Ticket ticket = new Ticket();
+        ticket.project = project;
+        ticket.title = title;
+        ticket.body = body;
+        ticket.status = status;
+        ticket.priority = priority;
+        ticket.dueDate = dueDate;
+        ticket.createdBy = createdBy;
+        return ticket;
+    }
+
+    public void changeTitle(String title) {
+        this.title = title;
+    }
+
+    public void changeBody(String body) {
+        this.body = body;
+    }
+
+    public Optional<TicketChange> changeStatus(TicketStatus newStatus, User actor) {
+        TicketStatus oldStatus = status;
+        status = newStatus;
+        return TicketChange.between(this, TicketField.STATUS, oldStatus, newStatus, actor);
+    }
+
+    public Optional<TicketChange> changePriority(TicketPriority newPriority, User actor) {
+        TicketPriority oldPriority = priority;
+        priority = newPriority;
+        return TicketChange.between(this, TicketField.PRIORITY, oldPriority, newPriority, actor);
+    }
+
+    public Optional<TicketChange> changeDueDate(LocalDate newDueDate, User actor) {
+        LocalDate oldDueDate = dueDate;
+        dueDate = newDueDate;
+        return TicketChange.between(this, TicketField.DUE_DATE, oldDueDate, newDueDate, actor);
+    }
+
+    public TicketDto toDto() {
+        return new TicketDto(
+            getId(),
+            project.getId(),
+            title,
+            body,
+            status,
+            priority,
+            dueDate,
+            createdBy.toSummaryDto(),
+            getCreatedAt(),
+            getUpdatedAt()
+        );
+    }
+
+    public TicketSummaryDto toSummaryDto() {
+        return new TicketSummaryDto(
+            getId(),
+            project.getId(),
+            title,
+            status,
+            priority,
+            dueDate,
+            createdBy.toSummaryDto(),
+            getCreatedAt(),
+            getUpdatedAt()
+        );
+    }
+}

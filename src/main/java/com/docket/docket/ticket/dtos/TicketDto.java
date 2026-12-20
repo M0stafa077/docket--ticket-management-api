@@ -1,0 +1,23 @@
+package com.docket.docket.ticket.dtos;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import com.docket.docket.ticket.enums.TicketPriority;
+import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.user.dtos.UserSummaryDto;
+
+public record TicketDto(
+    UUID id,
+    UUID projectId,
+    String title,
+    String body,
+    TicketStatus status,
+    TicketPriority priority,
+    LocalDate dueDate,
+    UserSummaryDto createdBy,
+    Instant createdAt,
+    Instant updatedAt
+) {
+}

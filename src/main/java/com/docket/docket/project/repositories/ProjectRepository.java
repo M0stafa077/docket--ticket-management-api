@@ -30,6 +30,10 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
     Optional<Project> lockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
+    Optional<Project> lockSharedByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+
     @Query(
         value = "select p from Project p join User u on u.id = :userId where p.tenant.id = :tenantId and "
             + HAS_ACCESS,

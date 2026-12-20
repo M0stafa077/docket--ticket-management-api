@@ -11,6 +11,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.docket.docket.common.AfterCommit;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.project.dtos.ProjectDto;
@@ -29,7 +30,9 @@ import com.docket.docket.tenant.services.TenantService;
 import com.docket.docket.user.entities.User;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProjectService {
@@ -84,6 +87,9 @@ public class ProjectService {
     public void delete(UUID tenantId, UUID projectId, User user) {
         access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
         projects.delete(findInTenant(tenantId, projectId));
+        UUID userId = user.getId();
+        AfterCommit.run(() -> log.info(
+            "Project deleted: userId={} tenantId={} projectId={}", userId, tenantId, projectId));
     }
 
     @Transactional(readOnly = true)
@@ -105,6 +111,11 @@ public class ProjectService {
     @Transactional
     public Project lockInTenant(UUID tenantId, UUID projectId) {
         return projects.lockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+    }
+
+    @Transactional
+    public Project lockSharedInTenant(UUID tenantId, UUID projectId) {
+        return projects.lockSharedByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
     }
 
     private static String derivedSlug(String name) {
