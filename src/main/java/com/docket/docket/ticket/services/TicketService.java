@@ -2,6 +2,7 @@ package com.docket.docket.ticket.services;
 
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Sort;
@@ -43,6 +44,7 @@ public class TicketService {
     private final TicketChangeRepository changes;
     private final ProjectService projectService;
     private final AssigneeService assigneeService;
+    private final MentionService mentionService;
     private final TenantAccess access;
     private final TenantLock tenantLock;
 
@@ -56,17 +58,21 @@ public class TicketService {
         User assignee = request.assigneeId() == null
             ? null
             : assigneeService.requireAssignable(projectId, request.assigneeId());
-        Ticket ticket = Ticket.of(
+        String body = Objects.requireNonNullElse(request.body(), "");
+        Set<User> mentioned = mentionService.mentionedIn(projectId, body, Set.of());
+        Ticket ticket = tickets.saveAndFlush(Ticket.of(
             project,
             request.title(),
-            Objects.requireNonNullElse(request.body(), ""),
+            body,
+            mentioned,
             Objects.requireNonNullElse(request.status(), TicketStatus.BACKLOG),
             Objects.requireNonNullElse(request.priority(), TicketPriority.NO_PRIORITY),
             request.dueDate(),
             assignee,
             user
-        );
-        return tickets.saveAndFlush(ticket).toDto();
+        ));
+        mentionService.announce(tenantId, projectId, ticket.getId(), null, user, Set.of(), mentioned);
+        return ticket.toDto();
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +93,10 @@ public class TicketService {
             ticket.changeTitle(request.title());
         }
         if (request.body() != null) {
-            ticket.changeBody(request.body());
+            Set<User> before = ticket.mentionedUsers();
+            Set<User> after = mentionService.mentionedIn(projectId, request.body(), before);
+            ticket.changeBody(request.body(), after);
+            mentionService.announce(tenantId, projectId, ticketId, null, user, before, after);
         }
         if (request.status() != null) {
             ticket.changeStatus(request.status(), user).ifPresent(changes::save);

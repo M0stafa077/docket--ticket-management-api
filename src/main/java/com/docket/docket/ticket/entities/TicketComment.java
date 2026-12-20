@@ -1,18 +1,24 @@
 package com.docket.docket.ticket.entities;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.ticket.dtos.CommentDto;
+import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -49,12 +55,28 @@ public class TicketComment extends BaseEntity {
     @Column(nullable = false)
     private boolean deleted;
 
-    public static TicketComment of(Ticket ticket, TicketComment parent, User author, String text) {
+    @ManyToMany
+    @JoinTable(
+        name = "comment_mentions",
+        joinColumns = @JoinColumn(name = "comment_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    @Getter(AccessLevel.NONE)
+    private Set<User> mentions = new LinkedHashSet<>();
+
+    public static TicketComment of(
+        Ticket ticket,
+        TicketComment parent,
+        User author,
+        String text,
+        Set<User> mentionedUsers
+    ) {
         TicketComment comment = new TicketComment();
         comment.ticket = ticket;
         comment.parent = parent;
         comment.author = author;
         comment.text = text;
+        comment.mentions.addAll(mentionedUsers);
         return comment;
     }
 
@@ -62,24 +84,39 @@ public class TicketComment extends BaseEntity {
         return author.getId().equals(user.getId());
     }
 
-    public void edit(String newText) {
-        if (newText.equals(text)) return;
+    public boolean hasText(String candidate) {
+        return candidate.equals(text);
+    }
+
+    public Set<User> mentionedUsers() {
+        return new LinkedHashSet<>(mentions);
+    }
+
+    public void edit(String newText, Set<User> mentionedUsers) {
+        if (hasText(newText)) return;
 
         text = newText;
         editedAt = Instant.now();
+        MentionedUsers.replace(mentions, mentionedUsers);
     }
 
     public void markDeleted() {
         text = null;
         deleted = true;
+        mentions.clear();
     }
 
     public CommentDto toDto(long replyCount) {
+        return toDto(replyCount, MentionedUsers.byEmail(mentions));
+    }
+
+    public CommentDto toDto(long replyCount, List<UserSummaryDto> mentionDtos) {
         return new CommentDto(
             getId(),
             parent == null ? null : parent.getId(),
             deleted,
             deleted ? null : text,
+            deleted ? List.of() : mentionDtos,
             deleted ? null : author.toSummaryDto(),
             replyCount,
             getCreatedAt(),

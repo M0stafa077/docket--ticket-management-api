@@ -85,10 +85,20 @@ public class Ticket extends BaseEntity {
     @Getter(AccessLevel.NONE)
     private Set<Label> labels = new LinkedHashSet<>();
 
+    @ManyToMany
+    @JoinTable(
+        name = "ticket_mentions",
+        joinColumns = @JoinColumn(name = "ticket_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    @Getter(AccessLevel.NONE)
+    private Set<User> mentions = new LinkedHashSet<>();
+
     public static Ticket of(
         Project project,
         String title,
         String body,
+        Set<User> mentionedUsers,
         TicketStatus status,
         TicketPriority priority,
         LocalDate dueDate,
@@ -99,6 +109,7 @@ public class Ticket extends BaseEntity {
         ticket.project = project;
         ticket.title = title;
         ticket.body = body;
+        ticket.mentions.addAll(mentionedUsers);
         ticket.status = status;
         ticket.priority = priority;
         ticket.dueDate = dueDate;
@@ -111,8 +122,13 @@ public class Ticket extends BaseEntity {
         this.title = title;
     }
 
-    public void changeBody(String body) {
+    public void changeBody(String body, Set<User> mentionedUsers) {
         this.body = body;
+        MentionedUsers.replace(mentions, mentionedUsers);
+    }
+
+    public Set<User> mentionedUsers() {
+        return new LinkedHashSet<>(mentions);
     }
 
     public Optional<TicketChange> changeStatus(TicketStatus newStatus, User actor) {
@@ -172,6 +188,7 @@ public class Ticket extends BaseEntity {
             assigneeSummary(),
             createdBy.toSummaryDto(),
             labels.stream().map(Label::toDto).toList(),
+            MentionedUsers.byEmail(mentions),
             getCreatedAt(),
             getUpdatedAt()
         );

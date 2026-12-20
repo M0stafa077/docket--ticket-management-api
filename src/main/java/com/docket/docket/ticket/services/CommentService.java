@@ -2,6 +2,7 @@ package com.docket.docket.ticket.services;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -25,9 +26,11 @@ import com.docket.docket.ticket.exceptions.CommentDeletedException;
 import com.docket.docket.ticket.exceptions.CommentNotFoundException;
 import com.docket.docket.ticket.exceptions.NotCommentAuthorException;
 import com.docket.docket.ticket.exceptions.TicketNotFoundException;
+import com.docket.docket.ticket.repositories.CommentMention;
 import com.docket.docket.ticket.repositories.ReplyCount;
 import com.docket.docket.ticket.repositories.TicketCommentRepository;
 import com.docket.docket.ticket.repositories.TicketRepository;
+import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 
 import lombok.RequiredArgsConstructor;
@@ -44,6 +47,7 @@ public class CommentService {
     private final TicketRepository tickets;
     private final ProjectService projectService;
     private final TenantAccess access;
+    private final MentionService mentionService;
 
     @Transactional
     public CommentDto create(
@@ -57,7 +61,10 @@ public class CommentService {
         Ticket ticket = tickets.pessimisticReadLockByIdAndProjectId(ticketId, projectId)
             .orElseThrow(TicketNotFoundException::new);
         TicketComment parent = request.parentId() == null ? null : lockParent(ticketId, request.parentId());
-        return comments.saveAndFlush(TicketComment.of(ticket, parent, user, request.text())).toDto(0);
+        Set<User> mentioned = mentionService.mentionedIn(projectId, request.text(), Set.of());
+        TicketComment comment = comments.saveAndFlush(TicketComment.of(ticket, parent, user, request.text(), mentioned));
+        mentionService.announce(tenantId, projectId, ticketId, comment.getId(), user, Set.of(), mentioned);
+        return comment.toDto(0);
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +105,12 @@ public class CommentService {
         if (comment.isDeleted()) {
             throw new CommentDeletedException();
         }
-        comment.edit(request.text());
+        if (!comment.hasText(request.text())) {
+            Set<User> before = comment.mentionedUsers();
+            Set<User> after = mentionService.mentionedIn(projectId, request.text(), before);
+            comment.edit(request.text(), after);
+            mentionService.announce(tenantId, projectId, ticketId, commentId, user, before, after);
+        }
         return comments.saveAndFlush(comment).toDto(comments.countByParentId(commentId));
     }
 
@@ -165,10 +177,18 @@ public class CommentService {
 
     private PageDto<CommentDto> withReplyCounts(Page<TicketComment> page) {
         List<UUID> ids = page.map(TicketComment::getId).getContent();
-        Map<UUID, Long> counts = ids.isEmpty()
-            ? Map.of()
-            : comments.countRepliesByParentIds(ids).stream()
-                .collect(Collectors.toMap(ReplyCount::parentId, ReplyCount::count));
-        return PageDto.of(page.map(comment -> comment.toDto(counts.getOrDefault(comment.getId(), 0L))));
+        if (ids.isEmpty()) return PageDto.of(page.map(comment -> comment.toDto(0)));
+
+        Map<UUID, Long> counts = comments.countRepliesByParentIds(ids).stream()
+            .collect(Collectors.toMap(ReplyCount::parentId, ReplyCount::count));
+        Map<UUID, List<UserSummaryDto>> mentions = comments.findMentionsByCommentIds(ids).stream()
+            .collect(Collectors.groupingBy(
+                CommentMention::commentId,
+                Collectors.mapping(mention -> mention.user().toSummaryDto(), Collectors.toList())
+            ));
+        return PageDto.of(page.map(comment -> comment.toDto(
+            counts.getOrDefault(comment.getId(), 0L),
+            mentions.getOrDefault(comment.getId(), List.of())
+        )));
     }
 }

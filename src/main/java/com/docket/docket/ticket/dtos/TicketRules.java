@@ -9,6 +9,7 @@ final class TicketRules {
     static final String NO_NUL_FORMAT = "[^\\x00]*";
     static final String NO_NUL_MESSAGE = "must not contain NUL characters";
     static final String DUE_DATE_MESSAGE = "year must be between 1 and 9999";
+    static final String MENTIONS_MESSAGE = "must mention at most " + MentionTokens.MAX_USERS + " users";
 
     private TicketRules() {
     }

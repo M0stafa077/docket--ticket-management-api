@@ -4,6 +4,7 @@ import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketStatus;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -19,4 +20,9 @@ public record UpdateTicketRequest(
     TicketStatus status,
     TicketPriority priority
 ) {
+
+    @AssertTrue(message = TicketRules.MENTIONS_MESSAGE)
+    boolean isBodyMentionsWithinLimit() {
+        return MentionTokens.isWithinLimit(body);
+    }
 }

@@ -32,4 +32,9 @@ public record CreateTicketRequest(
     boolean isDueDateInRange() {
         return TicketRules.isDueDateInRange(dueDate);
     }
+
+    @AssertTrue(message = TicketRules.MENTIONS_MESSAGE)
+    boolean isBodyMentionsWithinLimit() {
+        return MentionTokens.isWithinLimit(body);
+    }
 }

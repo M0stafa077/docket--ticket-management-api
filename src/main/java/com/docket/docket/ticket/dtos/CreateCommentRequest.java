@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import com.docket.docket.ticket.entities.TicketComment;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -16,4 +17,9 @@ public record CreateCommentRequest(
 
     UUID parentId
 ) {
+
+    @AssertTrue(message = TicketRules.MENTIONS_MESSAGE)
+    boolean isTextMentionsWithinLimit() {
+        return MentionTokens.isWithinLimit(text);
+    }
 }

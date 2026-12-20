@@ -35,6 +35,10 @@ public interface TicketCommentRepository extends JpaRepository<TicketComment, UU
         + " from TicketComment c where c.parent.id in :parentIds group by c.parent.id")
     List<ReplyCount> countRepliesByParentIds(@Param("parentIds") Collection<UUID> parentIds);
 
+    @Query("select new com.docket.docket.ticket.repositories.CommentMention(c.id, u)"
+        + " from TicketComment c join c.mentions u where c.id in :commentIds order by u.email, u.id")
+    List<CommentMention> findMentionsByCommentIds(@Param("commentIds") Collection<UUID> commentIds);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from TicketComment c where c.id = :id and c.ticket.id = :ticketId")
     Optional<TicketComment> pessimisticWriteLockByIdAndTicketId(@Param("id") UUID id, @Param("ticketId") UUID ticketId);

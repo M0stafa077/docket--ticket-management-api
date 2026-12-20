@@ -1,6 +1,7 @@
 package com.docket.docket.ticket.repositories;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -25,6 +26,10 @@ public interface AssigneeRepository extends Repository<User, UUID> {
             where tm.tenant = p.tenant and tm.user = u and tm.role in :allProjectsRoles))
         """;
 
+    String MATCHES_PATTERN = "(lower(u.firstName) like lower(:pattern)" + LikePattern.ESCAPE_CLAUSE
+        + " or lower(u.lastName) like lower(:pattern)" + LikePattern.ESCAPE_CLAUSE
+        + " or lower(u.email) like lower(:pattern)" + LikePattern.ESCAPE_CLAUSE + ")";
+
     @Query(
         value = "select u from User u join Project p on p.id = :projectId where " + CAN_BE_ASSIGNED,
         countQuery = "select count(u) from User u join Project p on p.id = :projectId where " + CAN_BE_ASSIGNED
@@ -35,10 +40,30 @@ public interface AssigneeRepository extends Repository<User, UUID> {
         Pageable pageable
     );
 
+    @Query(
+        value = "select u from User u join Project p on p.id = :projectId where " + MATCHES_PATTERN
+            + " and " + CAN_BE_ASSIGNED,
+        countQuery = "select count(u) from User u join Project p on p.id = :projectId where " + MATCHES_PATTERN
+            + " and " + CAN_BE_ASSIGNED
+    )
+    Page<User> findAssignableMatching(
+        @Param("projectId") UUID projectId,
+        @Param("pattern") String pattern,
+        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles,
+        Pageable pageable
+    );
+
     @Query("select u from User u join Project p on p.id = :projectId where u.id = :userId and " + CAN_BE_ASSIGNED)
     Optional<User> findAssignableById(
         @Param("projectId") UUID projectId,
         @Param("userId") UUID userId,
+        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
+    );
+
+    @Query("select u from User u join Project p on p.id = :projectId where u.id in :userIds and " + CAN_BE_ASSIGNED)
+    List<User> findAssignableByIds(
+        @Param("projectId") UUID projectId,
+        @Param("userIds") Collection<UUID> userIds,
         @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
     );
 }

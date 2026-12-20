@@ -20,6 +20,7 @@ public record TicketDto(
     UserSummaryDto assignee,
     UserSummaryDto createdBy,
     List<LabelDto> labels,
+    List<UserSummaryDto> mentions,
     Instant createdAt,
     Instant updatedAt
 ) {

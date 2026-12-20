@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.docket.docket.auth.annotations.CurrentUser;
@@ -29,9 +30,10 @@ public class AssigneeController {
     ApiResponse<PageDto<UserSummaryDto>> list(
         @PathVariable UUID tenantId,
         @PathVariable UUID projectId,
+        @RequestParam(required = false) String q,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(assigneeService.list(tenantId, projectId, page, user));
+        return ApiResponse.ok(assigneeService.list(tenantId, projectId, q, page, user));
     }
 }

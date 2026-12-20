@@ -2,6 +2,7 @@ package com.docket.docket.ticket.dtos;
 
 import com.docket.docket.ticket.entities.TicketComment;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -12,4 +13,9 @@ public record UpdateCommentRequest(
     @Pattern(regexp = TicketRules.NO_NUL_FORMAT, message = TicketRules.NO_NUL_MESSAGE)
     String text
 ) {
+
+    @AssertTrue(message = TicketRules.MENTIONS_MESSAGE)
+    boolean isTextMentionsWithinLimit() {
+        return MentionTokens.isWithinLimit(text);
+    }
 }

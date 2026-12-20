@@ -28,7 +28,6 @@ public class TicketSearchRepository {
     private static final String FROM = " from Ticket t join t.project p left join t.assignee u";
     private static final String FETCH_FROM =
         " from Ticket t join fetch t.project p left join fetch t.assignee u join fetch t.createdBy";
-    private static final char LIKE_ESCAPE = '!';
 
     private final EntityManager entityManager;
 
@@ -81,14 +80,6 @@ public class TicketSearchRepository {
             .collect(Collectors.toMap(row -> row.get(0, keyType), row -> row.get(1, Long.class)));
     }
 
-    private static String containsPattern(String text) {
-        String escaped = text
-            .replace(String.valueOf(LIKE_ESCAPE), String.valueOf(LIKE_ESCAPE) + LIKE_ESCAPE)
-            .replace("%", LIKE_ESCAPE + "%")
-            .replace("_", LIKE_ESCAPE + "_");
-        return "%" + escaped + "%";
-    }
-
     private record Where(String clause, Map<String, Object> params) {
 
         static Where of(TicketScope scope, TicketFilter filter) {
@@ -108,8 +99,8 @@ public class TicketSearchRepository {
                 }
             }
             if (filter.q() != null) {
-                conditions.add("lower(t.title) like lower(:titlePattern) escape '" + LIKE_ESCAPE + "'");
-                params.put("titlePattern", containsPattern(filter.q()));
+                conditions.add("lower(t.title) like lower(:titlePattern)" + LikePattern.ESCAPE_CLAUSE);
+                params.put("titlePattern", LikePattern.containing(filter.q()));
             }
             if (!filter.status().isEmpty()) {
                 conditions.add("t.status in :statuses");
