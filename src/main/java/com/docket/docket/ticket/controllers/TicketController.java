@@ -23,8 +23,12 @@ import com.docket.docket.ticket.dtos.CreateTicketRequest;
 import com.docket.docket.ticket.dtos.DueDateRequest;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
 import com.docket.docket.ticket.dtos.TicketDto;
+import com.docket.docket.ticket.dtos.TicketFilter;
+import com.docket.docket.ticket.dtos.TicketSectionDto;
+import com.docket.docket.ticket.dtos.TicketSectionQuery;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
 import com.docket.docket.ticket.dtos.UpdateTicketRequest;
+import com.docket.docket.ticket.services.TicketSearchService;
 import com.docket.docket.ticket.services.TicketService;
 import com.docket.docket.user.entities.User;
 
@@ -37,6 +41,7 @@ import lombok.RequiredArgsConstructor;
 public class TicketController {
 
     private final TicketService ticketService;
+    private final TicketSearchService ticketSearchService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -53,10 +58,23 @@ public class TicketController {
     ApiResponse<PageDto<TicketSummaryDto>> list(
         @PathVariable UUID tenantId,
         @PathVariable UUID projectId,
+        TicketFilter filter,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.list(tenantId, projectId, page, user));
+        return ApiResponse.ok(ticketSearchService.list(tenantId, projectId, filter, page, user));
+    }
+
+    @GetMapping("/sections")
+    ApiResponse<PageDto<TicketSectionDto>> sections(
+        @PathVariable UUID tenantId,
+        @PathVariable UUID projectId,
+        @Valid TicketSectionQuery section,
+        TicketFilter filter,
+        @Valid PageQuery page,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(ticketSearchService.sections(tenantId, projectId, section.type(), filter, page, user));
     }
 
     @GetMapping("/{ticketId}")

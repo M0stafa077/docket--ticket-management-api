@@ -12,6 +12,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.project.entities.Project;
 import com.docket.docket.ticket.dtos.LabelDto;
+import com.docket.docket.ticket.dtos.MyTicketDto;
 import com.docket.docket.ticket.dtos.TicketDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
 import com.docket.docket.ticket.enums.TicketChangeReason;
@@ -180,6 +181,24 @@ public class Ticket extends BaseEntity {
         return new TicketSummaryDto(
             getId(),
             project.getId(),
+            title,
+            status,
+            priority,
+            dueDate,
+            assigneeSummary(),
+            createdBy.toSummaryDto(),
+            labelDtos,
+            getCreatedAt(),
+            getUpdatedAt()
+        );
+    }
+
+    public MyTicketDto toMyTicketDto(List<LabelDto> labelDtos) {
+        return new MyTicketDto(
+            getId(),
+            project.getId(),
+            project.getName(),
+            project.getSlug(),
             title,
             status,
             priority,

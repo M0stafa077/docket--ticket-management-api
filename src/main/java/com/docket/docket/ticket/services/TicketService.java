@@ -1,13 +1,9 @@
 package com.docket.docket.ticket.services;
 
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +17,8 @@ import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.tenant.services.TenantLock;
 import com.docket.docket.ticket.dtos.CreateTicketRequest;
-import com.docket.docket.ticket.dtos.LabelDto;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
 import com.docket.docket.ticket.dtos.TicketDto;
-import com.docket.docket.ticket.dtos.TicketSummaryDto;
 import com.docket.docket.ticket.dtos.UpdateTicketRequest;
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.entities.TicketChange;
@@ -32,7 +26,6 @@ import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketStatus;
 import com.docket.docket.ticket.exceptions.TicketNotFoundException;
 import com.docket.docket.ticket.repositories.TicketChangeRepository;
-import com.docket.docket.ticket.repositories.TicketLabel;
 import com.docket.docket.ticket.repositories.TicketRepository;
 import com.docket.docket.user.entities.User;
 
@@ -74,14 +67,6 @@ public class TicketService {
             user
         );
         return tickets.saveAndFlush(ticket).toDto();
-    }
-
-    @Transactional(readOnly = true)
-    public PageDto<TicketSummaryDto> list(UUID tenantId, UUID projectId, PageQuery page, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
-        Page<Ticket> found = tickets.findByProjectId(projectId, page.toPageable(NEWEST_FIRST));
-        Map<UUID, List<LabelDto>> labels = labelsOf(found.getContent());
-        return PageDto.of(found.map(ticket -> ticket.toSummaryDto(labels.getOrDefault(ticket.getId(), List.of()))));
     }
 
     @Transactional(readOnly = true)
@@ -180,16 +165,6 @@ public class TicketService {
         Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
         ticket.changeDueDate(dueDate, user).ifPresent(changes::save);
         return tickets.saveAndFlush(ticket).toDto();
-    }
-
-    private Map<UUID, List<LabelDto>> labelsOf(List<Ticket> page) {
-        if (page.isEmpty()) return Map.of();
-
-        return tickets.findLabelsByTicketIds(page.stream().map(Ticket::getId).toList()).stream()
-            .collect(Collectors.groupingBy(
-                TicketLabel::ticketId,
-                Collectors.mapping(ticketLabel -> ticketLabel.label().toDto(), Collectors.toList())
-            ));
     }
 
     private Ticket lockAccessible(UUID tenantId, UUID projectId, UUID ticketId, User user) {
