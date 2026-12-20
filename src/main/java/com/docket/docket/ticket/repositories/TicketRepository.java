@@ -33,6 +33,10 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     @Query("select t from Ticket t where t.id = :id and t.project.id = :projectId")
     Optional<Ticket> pessimisticWriteLockByIdAndProjectId(@Param("id") UUID id, @Param("projectId") UUID projectId);
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select t from Ticket t where t.id = :id and t.project.id = :projectId")
+    Optional<Ticket> pessimisticReadLockByIdAndProjectId(@Param("id") UUID id, @Param("projectId") UUID projectId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Ticket t join t.project p join t.assignee u"
         + " where p.tenant.id = :tenantId and t.status in :statuses and not "

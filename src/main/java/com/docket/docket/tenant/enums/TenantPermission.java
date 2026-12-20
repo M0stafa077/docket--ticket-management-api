@@ -12,5 +12,6 @@ public enum TenantPermission {
     MANAGE_GROUPS,
     MANAGE_PROJECTS,
     VIEW_ALL_PROJECTS,
-    DELETE_TICKETS
+    DELETE_TICKETS,
+    DELETE_ANY_COMMENT
 }

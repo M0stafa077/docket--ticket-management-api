@@ -1,0 +1,18 @@
+package com.docket.docket.ticket.dtos;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import com.docket.docket.user.dtos.UserSummaryDto;
+
+public record CommentDto(
+    UUID id,
+    UUID parentId,
+    boolean deleted,
+    String text,
+    UserSummaryDto author,
+    long replyCount,
+    Instant createdAt,
+    Instant editedAt
+) {
+}

@@ -19,7 +19,7 @@ public record CreateTicketRequest(
     String title,
 
     @Size(max = Ticket.BODY_MAX_LENGTH)
-    @Pattern(regexp = TicketRules.BODY_FORMAT, message = TicketRules.BODY_MESSAGE)
+    @Pattern(regexp = TicketRules.NO_NUL_FORMAT, message = TicketRules.NO_NUL_MESSAGE)
     String body,
 
     TicketStatus status,

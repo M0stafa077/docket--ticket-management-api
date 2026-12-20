@@ -14,7 +14,8 @@ public enum TenantRole {
         TenantPermission.MANAGE_GROUPS,
         TenantPermission.MANAGE_PROJECTS,
         TenantPermission.VIEW_ALL_PROJECTS,
-        TenantPermission.DELETE_TICKETS
+        TenantPermission.DELETE_TICKETS,
+        TenantPermission.DELETE_ANY_COMMENT
     )),
     MEMBER(EnumSet.noneOf(TenantPermission.class));
 

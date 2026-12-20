@@ -6,8 +6,8 @@ final class TicketRules {
 
     static final String TITLE_FORMAT = "(?U)(?=\\s*\\S)\\P{Cntrl}*";
     static final String TITLE_MESSAGE = "must not be blank and must not contain control characters";
-    static final String BODY_FORMAT = "[^\\x00]*";
-    static final String BODY_MESSAGE = "must not contain NUL characters";
+    static final String NO_NUL_FORMAT = "[^\\x00]*";
+    static final String NO_NUL_MESSAGE = "must not contain NUL characters";
     static final String DUE_DATE_MESSAGE = "year must be between 1 and 9999";
 
     private TicketRules() {
