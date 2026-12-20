@@ -55,6 +55,9 @@ public class Ticket extends BaseEntity {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Project project;
 
+    @Column(nullable = false, updatable = false)
+    private int number;
+
     @Column(nullable = false, length = TITLE_MAX_LENGTH)
     private String title;
 
@@ -104,6 +107,7 @@ public class Ticket extends BaseEntity {
 
     public static Ticket of(
         Project project,
+        int number,
         String title,
         String body,
         Set<User> mentionedUsers,
@@ -115,6 +119,7 @@ public class Ticket extends BaseEntity {
     ) {
         Ticket ticket = new Ticket();
         ticket.project = project;
+        ticket.number = number;
         ticket.title = title;
         ticket.body = body;
         ticket.mentions.addAll(mentionedUsers);
@@ -196,10 +201,16 @@ public class Ticket extends BaseEntity {
         return parent == null ? null : parent.getId();
     }
 
+    public String key() {
+        return project.getKey() + "-" + number;
+    }
+
     public TicketDto toDto(SubIssueCountDto subIssues) {
         return new TicketDto(
             getId(),
             project.getId(),
+            number,
+            key(),
             title,
             body,
             status,
@@ -220,6 +231,8 @@ public class Ticket extends BaseEntity {
         return new TicketSummaryDto(
             getId(),
             project.getId(),
+            number,
+            key(),
             title,
             status,
             priority,
@@ -240,6 +253,8 @@ public class Ticket extends BaseEntity {
             project.getId(),
             project.getName(),
             project.getSlug(),
+            number,
+            key(),
             title,
             status,
             priority,

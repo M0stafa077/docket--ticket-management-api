@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,10 +33,6 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
     Optional<Project> pessimisticWriteLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
 
-    @Lock(LockModeType.PESSIMISTIC_READ)
-    @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
-    Optional<Project> pessimisticReadLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
-
     @Query(
         value = "select p from Project p join User u on u.id = :userId where p.tenant.id = :tenantId and "
             + HAS_ACCESS,
@@ -43,6 +40,48 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             + HAS_ACCESS
     )
     Page<Project> findVisibleTo(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId, Pageable pageable);
+
+    @Query(nativeQuery = true,
+        value = "select exists (select 1 from project_keys where tenant_id = :tenantId and key = :key)")
+    boolean isKeyTaken(@Param("tenantId") UUID tenantId, @Param("key") String key);
+
+    @Query(nativeQuery = true, value = """
+        select exists (select 1 from project_keys
+            where tenant_id = :tenantId and key = :key and project_id <> :projectId)
+        """)
+    boolean isKeyTakenByOtherProject(
+        @Param("tenantId") UUID tenantId,
+        @Param("key") String key,
+        @Param("projectId") UUID projectId
+    );
+
+    @Query(nativeQuery = true,
+        value = "select project_id from project_keys where tenant_id = :tenantId and key = :key")
+    Optional<UUID> findIdByKey(@Param("tenantId") UUID tenantId, @Param("key") String key);
+
+    @Modifying
+    @Query(nativeQuery = true, value = """
+        insert into project_keys (tenant_id, key, project_id, is_current)
+        values (:tenantId, :key, :projectId, true)
+        """)
+    void insertCurrentKey(@Param("tenantId") UUID tenantId, @Param("key") String key, @Param("projectId") UUID projectId);
+
+    @Modifying
+    @Query(nativeQuery = true,
+        value = "update project_keys set is_current = false where project_id = :projectId and is_current")
+    void clearCurrentKey(@Param("projectId") UUID projectId);
+
+    @Modifying
+    @Query(nativeQuery = true,
+        value = "update project_keys set is_current = true where project_id = :projectId and key = :key")
+    int restoreOldKey(@Param("projectId") UUID projectId, @Param("key") String key);
+
+    @Query(nativeQuery = true, value = """
+        update projects set ticket_counter = ticket_counter + 1
+        where id = :projectId and tenant_id = :tenantId
+        returning ticket_counter
+        """)
+    Optional<Integer> incrementTicketCounter(@Param("tenantId") UUID tenantId, @Param("projectId") UUID projectId);
 
     @Query("select count(p) > 0 from Project p join User u on u.id = :userId"
         + " where p.id = :projectId and p.tenant.id = :tenantId and " + HAS_ACCESS)

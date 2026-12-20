@@ -2,9 +2,12 @@ package com.docket.docket.ticket.services;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -45,6 +48,8 @@ public class TicketService {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt");
 
+    private static final Pattern TICKET_KEY = Pattern.compile("([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]{0,8})");
+
     private final TicketRepository tickets;
     private final TicketChangeRepository changes;
     private final ProjectService projectService;
@@ -59,9 +64,8 @@ public class TicketService {
             tenantLock.pessimisticRead(tenantId);
         }
         projectService.requireAccess(tenantId, projectId, user);
-        Project project = request.parentId() == null
-            ? projectService.lockSharedInTenant(tenantId, projectId)
-            : projectService.lockInTenant(tenantId, projectId);
+        int number = projectService.takeTicketNumber(tenantId, projectId);
+        Project project = projectService.findInTenant(tenantId, projectId);
         User assignee = request.assigneeId() == null
             ? null
             : assigneeService.requireAssignable(projectId, request.assigneeId());
@@ -74,6 +78,7 @@ public class TicketService {
         Set<User> mentioned = mentionService.mentionedIn(projectId, body, Set.of());
         Ticket ticket = Ticket.of(
             project,
+            number,
             request.title(),
             body,
             mentioned,
@@ -93,6 +98,20 @@ public class TicketService {
     public TicketDto get(UUID tenantId, UUID projectId, UUID ticketId, User user) {
         projectService.requireAccess(tenantId, projectId, user);
         return dtoOf(tickets.findByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new));
+    }
+
+    @Transactional(readOnly = true)
+    public TicketDto getByKey(UUID tenantId, String ticketKey, User user) {
+        access.membershipOf(tenantId, user);
+        Matcher matcher = TICKET_KEY.matcher(ticketKey);
+        if (!matcher.matches()) {
+            throw new TicketNotFoundException();
+        }
+        UUID projectId = projectService.findIdByKey(tenantId, matcher.group(1).toUpperCase(Locale.ROOT))
+            .filter(id -> projectService.hasAccess(tenantId, id, user))
+            .orElseThrow(TicketNotFoundException::new);
+        return dtoOf(tickets.findByProjectIdAndNumber(projectId, Integer.parseInt(matcher.group(2)))
+            .orElseThrow(TicketNotFoundException::new));
     }
 
     @Transactional

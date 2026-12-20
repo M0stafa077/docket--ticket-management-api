@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,6 +19,7 @@ import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.project.dtos.ProjectDto;
+import com.docket.docket.project.dtos.ProjectKeyDto;
 import com.docket.docket.project.dtos.ProjectRequest;
 import com.docket.docket.project.services.ProjectService;
 import com.docket.docket.user.entities.User;
@@ -49,6 +51,15 @@ public class ProjectController {
         @CurrentUser User user
     ) {
         return ApiResponse.ok(projectService.list(tenantId, page, user));
+    }
+
+    @GetMapping("/key-suggestion")
+    ApiResponse<ProjectKeyDto> suggestKey(
+        @PathVariable UUID tenantId,
+        @RequestParam String name,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(projectService.suggestKey(tenantId, name, user));
     }
 
     @GetMapping("/{projectId}")

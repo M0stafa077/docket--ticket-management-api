@@ -12,6 +12,8 @@ import com.docket.docket.user.dtos.UserSummaryDto;
 public record TicketDto(
     UUID id,
     UUID projectId,
+    int number,
+    String key,
     String title,
     String body,
     TicketStatus status,

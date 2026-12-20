@@ -14,6 +14,8 @@ public record MyTicketDto(
     UUID projectId,
     String projectName,
     String projectSlug,
+    int number,
+    String key,
     String title,
     TicketStatus status,
     TicketPriority priority,

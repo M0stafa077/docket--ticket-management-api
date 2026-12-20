@@ -5,6 +5,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.project.dtos.ProjectDto;
+import com.docket.docket.project.services.ProjectKeys;
 import com.docket.docket.tenant.entities.Tenant;
 import com.docket.docket.user.entities.User;
 
@@ -41,15 +42,19 @@ public class Project extends BaseEntity {
     @Column(nullable = false, length = 64)
     private String slug;
 
+    @Column(nullable = false, length = ProjectKeys.MAX_LENGTH)
+    private String key;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;
 
-    public static Project of(Tenant tenant, String name, String slug, User createdBy) {
+    public static Project of(Tenant tenant, String name, String slug, String key, User createdBy) {
         Project project = new Project();
         project.tenant = tenant;
         project.name = name;
         project.slug = slug;
+        project.key = key;
         project.createdBy = createdBy;
         return project;
     }
@@ -59,7 +64,11 @@ public class Project extends BaseEntity {
         this.slug = slug;
     }
 
+    public void changeKey(String key) {
+        this.key = key;
+    }
+
     public ProjectDto toDto() {
-        return new ProjectDto(getId(), tenant.getId(), name, slug);
+        return new ProjectDto(getId(), tenant.getId(), name, slug, key);
     }
 }

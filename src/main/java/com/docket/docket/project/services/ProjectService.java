@@ -1,5 +1,6 @@
 package com.docket.docket.project.services;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.hibernate.exception.ConstraintViolationException;
@@ -15,9 +16,12 @@ import com.docket.docket.common.AfterCommit;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.project.dtos.ProjectDto;
+import com.docket.docket.project.dtos.ProjectKeyDto;
 import com.docket.docket.project.dtos.ProjectRequest;
 import com.docket.docket.project.entities.Project;
 import com.docket.docket.project.entities.ProjectMember;
+import com.docket.docket.project.exceptions.ProjectKeyRequiredException;
+import com.docket.docket.project.exceptions.ProjectKeyTakenException;
 import com.docket.docket.project.exceptions.ProjectNotFoundException;
 import com.docket.docket.project.exceptions.ProjectSlugTakenException;
 import com.docket.docket.project.exceptions.SlugRequiredException;
@@ -50,9 +54,22 @@ public class ProjectService {
     public ProjectDto create(UUID tenantId, ProjectRequest request, User user) {
         TenantMembership membership = access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
         String slug = request.slug() != null ? request.slug() : derivedSlug(request.name());
-        Project project = saveUnique(Project.of(membership.getTenant(), request.name(), slug, user));
+        String key = request.normalizedKey();
+        if (key == null) {
+            key = availableKey(tenantId, request.name());
+        } else if (projects.isKeyTaken(tenantId, key)) {
+            throw new ProjectKeyTakenException();
+        }
+        Project project = saveUnique(Project.of(membership.getTenant(), request.name(), slug, key, user));
+        insertCurrentKey(tenantId, key, project.getId());
         projectMembers.save(ProjectMember.of(project, user, user));
         return project.toDto();
+    }
+
+    @Transactional(readOnly = true)
+    public ProjectKeyDto suggestKey(UUID tenantId, String name, User user) {
+        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
+        return new ProjectKeyDto(availableKey(tenantId, name));
     }
 
     @Transactional(readOnly = true)
@@ -80,10 +97,16 @@ public class ProjectService {
     @Transactional
     public ProjectDto update(UUID tenantId, UUID projectId, ProjectRequest request, User user) {
         access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        Project project = findInTenant(tenantId, projectId);
+        Project project = lockInTenant(tenantId, projectId);
         String slug = request.slug() != null ? request.slug() : project.getSlug();
         project.update(request.name(), slug);
-        return saveUnique(project).toDto();
+        saveUnique(project);
+        String key = request.normalizedKey();
+        if (key != null && !key.equals(project.getKey())) {
+            changeKey(project, key);
+            projects.saveAndFlush(project);
+        }
+        return project.toDto();
     }
 
     @Transactional
@@ -98,13 +121,27 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public void requireAccess(UUID tenantId, UUID projectId, User user) {
-        TenantMembership membership = access.membershipOf(tenantId, user);
-        boolean accessible = membership.getRole().can(TenantPermission.VIEW_ALL_PROJECTS)
-            ? projects.existsByIdAndTenantId(projectId, tenantId)
-            : projects.hasAccess(tenantId, projectId, user.getId());
-        if (!accessible) {
+        if (!hasAccess(tenantId, projectId, user)) {
             throw new ProjectNotFoundException();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasAccess(UUID tenantId, UUID projectId, User user) {
+        TenantMembership membership = access.membershipOf(tenantId, user);
+        return membership.getRole().can(TenantPermission.VIEW_ALL_PROJECTS)
+            ? projects.existsByIdAndTenantId(projectId, tenantId)
+            : projects.hasAccess(tenantId, projectId, user.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<UUID> findIdByKey(UUID tenantId, String key) {
+        return projects.findIdByKey(tenantId, key);
+    }
+
+    @Transactional
+    public int takeTicketNumber(UUID tenantId, UUID projectId) {
+        return projects.incrementTicketCounter(tenantId, projectId).orElseThrow(ProjectNotFoundException::new);
     }
 
     @Transactional(readOnly = true)
@@ -117,9 +154,32 @@ public class ProjectService {
         return projects.pessimisticWriteLockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
     }
 
-    @Transactional
-    public Project lockSharedInTenant(UUID tenantId, UUID projectId) {
-        return projects.pessimisticReadLockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+    private String availableKey(UUID tenantId, String name) {
+        String base = ProjectKeys.fromName(name);
+        if (base.isEmpty()) {
+            throw new ProjectKeyRequiredException();
+        }
+        return ProjectKeys.firstFree(base, candidate -> projects.isKeyTaken(tenantId, candidate));
+    }
+
+    private void changeKey(Project project, String key) {
+        UUID tenantId = project.getTenant().getId();
+        if (projects.isKeyTakenByOtherProject(tenantId, key, project.getId())) {
+            throw new ProjectKeyTakenException();
+        }
+        projects.clearCurrentKey(project.getId());
+        if (projects.restoreOldKey(project.getId(), key) == 0) {
+            insertCurrentKey(tenantId, key, project.getId());
+        }
+        project.changeKey(key);
+    }
+
+    private void insertCurrentKey(UUID tenantId, String key, UUID projectId) {
+        try {
+            projects.insertCurrentKey(tenantId, key, projectId);
+        } catch (DataIntegrityViolationException e) {
+            throw new ProjectKeyTakenException();
+        }
     }
 
     private static String derivedSlug(String name) {
