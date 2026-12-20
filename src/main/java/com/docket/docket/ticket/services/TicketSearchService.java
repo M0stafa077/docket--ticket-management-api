@@ -19,6 +19,7 @@ import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.ticket.dtos.LabelDto;
 import com.docket.docket.ticket.dtos.MyTicketDto;
 import com.docket.docket.ticket.dtos.MyTicketFilter;
+import com.docket.docket.ticket.dtos.SubIssueCountDto;
 import com.docket.docket.ticket.dtos.TicketFilter;
 import com.docket.docket.ticket.dtos.TicketSectionDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
@@ -26,6 +27,7 @@ import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketSectionType;
 import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.ticket.exceptions.TicketNotFoundException;
 import com.docket.docket.ticket.repositories.AssigneeCount;
 import com.docket.docket.ticket.repositories.TicketLabel;
 import com.docket.docket.ticket.repositories.TicketRepository;
@@ -40,6 +42,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class TicketSearchService {
+
+    private static final Sort OLDEST_FIRST = Sort.by("createdAt");
 
     private final TicketSearchRepository search;
     private final TicketRepository tickets;
@@ -56,9 +60,22 @@ public class TicketSearchService {
         User user
     ) {
         projectService.requireAccess(tenantId, projectId, user);
-        Page<Ticket> found = search.find(new TicketScope.InProject(projectId), filter, page.toPageable(Sort.unsorted()));
-        Map<UUID, List<LabelDto>> labels = labelsOf(found.getContent());
-        return PageDto.of(found.map(ticket -> ticket.toSummaryDto(labels.getOrDefault(ticket.getId(), List.of()))));
+        return summaries(search.find(new TicketScope.InProject(projectId), filter, page.toPageable(Sort.unsorted())));
+    }
+
+    @Transactional(readOnly = true)
+    public PageDto<TicketSummaryDto> subIssues(
+        UUID tenantId,
+        UUID projectId,
+        UUID ticketId,
+        PageQuery page,
+        User user
+    ) {
+        projectService.requireAccess(tenantId, projectId, user);
+        if (!tickets.existsByIdAndProjectId(ticketId, projectId)) {
+            throw new TicketNotFoundException();
+        }
+        return summaries(tickets.findByParentId(ticketId, page.toPageable(OLDEST_FIRST)));
     }
 
     @Transactional(readOnly = true)
@@ -88,7 +105,24 @@ public class TicketSearchService {
             page.toPageable(Sort.unsorted())
         );
         Map<UUID, List<LabelDto>> labels = labelsOf(found.getContent());
-        return PageDto.of(found.map(ticket -> ticket.toMyTicketDto(labels.getOrDefault(ticket.getId(), List.of()))));
+        Map<UUID, SubIssueCountDto> counts = subIssueCountsOf(found.getContent());
+        return PageDto.of(found.map(ticket -> ticket.toMyTicketDto(
+            labels.getOrDefault(ticket.getId(), List.of()),
+            counts.getOrDefault(ticket.getId(), SubIssueCountDto.NONE)
+        )));
+    }
+
+    private PageDto<TicketSummaryDto> summaries(Page<Ticket> found) {
+        Map<UUID, List<LabelDto>> labels = labelsOf(found.getContent());
+        Map<UUID, SubIssueCountDto> counts = subIssueCountsOf(found.getContent());
+        return PageDto.of(found.map(ticket -> ticket.toSummaryDto(
+            labels.getOrDefault(ticket.getId(), List.of()),
+            counts.getOrDefault(ticket.getId(), SubIssueCountDto.NONE)
+        )));
+    }
+
+    private Map<UUID, SubIssueCountDto> subIssueCountsOf(List<Ticket> page) {
+        return tickets.subIssueCountsOf(page.stream().map(Ticket::getId).toList());
     }
 
     private static <K> PageDto<TicketSectionDto> everyValue(K[] values, Map<K, Long> totals) {

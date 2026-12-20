@@ -1,6 +1,7 @@
 package com.docket.docket.ticket.services;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.tenant.services.TenantLock;
 import com.docket.docket.ticket.dtos.CreateTicketRequest;
+import com.docket.docket.ticket.dtos.SubIssueCountDto;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
 import com.docket.docket.ticket.dtos.TicketDto;
 import com.docket.docket.ticket.dtos.UpdateTicketRequest;
@@ -25,6 +27,9 @@ import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.entities.TicketChange;
 import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.ticket.exceptions.ParentCycleException;
+import com.docket.docket.ticket.exceptions.ParentNotFoundException;
+import com.docket.docket.ticket.exceptions.SubIssueDepthExceededException;
 import com.docket.docket.ticket.exceptions.TicketNotFoundException;
 import com.docket.docket.ticket.repositories.TicketChangeRepository;
 import com.docket.docket.ticket.repositories.TicketRepository;
@@ -54,13 +59,20 @@ public class TicketService {
             tenantLock.pessimisticRead(tenantId);
         }
         projectService.requireAccess(tenantId, projectId, user);
-        Project project = projectService.lockSharedInTenant(tenantId, projectId);
+        Project project = request.parentId() == null
+            ? projectService.lockSharedInTenant(tenantId, projectId)
+            : projectService.lockInTenant(tenantId, projectId);
         User assignee = request.assigneeId() == null
             ? null
             : assigneeService.requireAssignable(projectId, request.assigneeId());
+        Ticket parent = null;
+        if (request.parentId() != null) {
+            parent = lockParent(projectId, request.parentId());
+            requireDepth(tickets.findAncestorIdsFrom(parent.getId()).size() + 1);
+        }
         String body = Objects.requireNonNullElse(request.body(), "");
         Set<User> mentioned = mentionService.mentionedIn(projectId, body, Set.of());
-        Ticket ticket = tickets.saveAndFlush(Ticket.of(
+        Ticket ticket = Ticket.of(
             project,
             request.title(),
             body,
@@ -70,15 +82,43 @@ public class TicketService {
             request.dueDate(),
             assignee,
             user
-        ));
+        );
+        ticket.changeParent(parent);
+        tickets.saveAndFlush(ticket);
         mentionService.announce(tenantId, projectId, ticket.getId(), null, user, Set.of(), mentioned);
-        return ticket.toDto();
+        return dtoOf(ticket);
     }
 
     @Transactional(readOnly = true)
     public TicketDto get(UUID tenantId, UUID projectId, UUID ticketId, User user) {
         projectService.requireAccess(tenantId, projectId, user);
-        return tickets.findByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new).toDto();
+        return dtoOf(tickets.findByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new));
+    }
+
+    @Transactional
+    public TicketDto setParent(UUID tenantId, UUID projectId, UUID ticketId, UUID parentId, User user) {
+        projectService.requireAccess(tenantId, projectId, user);
+        projectService.lockInTenant(tenantId, projectId);
+        Ticket ticket = lockInProject(projectId, ticketId);
+        if (ticket.hasParent(parentId)) return dtoOf(ticket);
+
+        Ticket parent = lockParent(projectId, parentId);
+        List<UUID> parentChain = tickets.findAncestorIdsFrom(parent.getId());
+        if (parentChain.contains(ticketId)) {
+            throw new ParentCycleException();
+        }
+        requireDepth(parentChain.size() + tickets.subtreeHeight(ticketId));
+        ticket.changeParent(parent);
+        return dtoOf(tickets.saveAndFlush(ticket));
+    }
+
+    @Transactional
+    public TicketDto removeParent(UUID tenantId, UUID projectId, UUID ticketId, User user) {
+        projectService.requireAccess(tenantId, projectId, user);
+        projectService.lockInTenant(tenantId, projectId);
+        Ticket ticket = lockInProject(projectId, ticketId);
+        ticket.changeParent(null);
+        return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
@@ -108,7 +148,7 @@ public class TicketService {
             && !assigneeService.isAssignable(projectId, ticket.getAssignee().getId())) {
             changes.save(ticket.unassignAfterAccessLoss(user));
         }
-        return tickets.saveAndFlush(ticket).toDto();
+        return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
@@ -124,14 +164,14 @@ public class TicketService {
         User assignee = assigneeService.requireAssignable(projectId, assigneeId);
         Ticket ticket = lockInProject(projectId, ticketId);
         ticket.assignTo(assignee, user).ifPresent(changes::save);
-        return tickets.saveAndFlush(ticket).toDto();
+        return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
     public TicketDto unassign(UUID tenantId, UUID projectId, UUID ticketId, User user) {
         Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
         ticket.unassign(user).ifPresent(changes::save);
-        return tickets.saveAndFlush(ticket).toDto();
+        return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
@@ -173,7 +213,23 @@ public class TicketService {
     private TicketDto changeDueDate(UUID tenantId, UUID projectId, UUID ticketId, LocalDate dueDate, User user) {
         Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
         ticket.changeDueDate(dueDate, user).ifPresent(changes::save);
-        return tickets.saveAndFlush(ticket).toDto();
+        return dtoOf(tickets.saveAndFlush(ticket));
+    }
+
+    private TicketDto dtoOf(Ticket ticket) {
+        return ticket.toDto(tickets.subIssueCountsOf(List.of(ticket.getId()))
+            .getOrDefault(ticket.getId(), SubIssueCountDto.NONE));
+    }
+
+    private Ticket lockParent(UUID projectId, UUID parentId) {
+        return tickets.pessimisticReadLockByIdAndProjectId(parentId, projectId)
+            .orElseThrow(ParentNotFoundException::new);
+    }
+
+    private static void requireDepth(int depth) {
+        if (depth > Ticket.MAX_DEPTH) {
+            throw new SubIssueDepthExceededException();
+        }
     }
 
     private Ticket lockAccessible(UUID tenantId, UUID projectId, UUID ticketId, User user) {

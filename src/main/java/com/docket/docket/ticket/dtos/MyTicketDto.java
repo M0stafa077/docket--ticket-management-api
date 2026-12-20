@@ -21,6 +21,8 @@ public record MyTicketDto(
     UserSummaryDto assignee,
     UserSummaryDto createdBy,
     List<LabelDto> labels,
+    UUID parentId,
+    SubIssueCountDto subIssues,
     Instant createdAt,
     Instant updatedAt
 ) {

@@ -21,6 +21,8 @@ public record TicketDto(
     UserSummaryDto createdBy,
     List<LabelDto> labels,
     List<UserSummaryDto> mentions,
+    TicketParentDto parent,
+    SubIssueCountDto subIssues,
     Instant createdAt,
     Instant updatedAt
 ) {

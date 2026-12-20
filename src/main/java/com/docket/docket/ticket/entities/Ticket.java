@@ -5,6 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
@@ -13,7 +14,9 @@ import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.project.entities.Project;
 import com.docket.docket.ticket.dtos.LabelDto;
 import com.docket.docket.ticket.dtos.MyTicketDto;
+import com.docket.docket.ticket.dtos.SubIssueCountDto;
 import com.docket.docket.ticket.dtos.TicketDto;
+import com.docket.docket.ticket.dtos.TicketParentDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
 import com.docket.docket.ticket.enums.TicketChangeReason;
 import com.docket.docket.ticket.enums.TicketField;
@@ -45,6 +48,7 @@ public class Ticket extends BaseEntity {
 
     public static final int TITLE_MAX_LENGTH = 255;
     public static final int BODY_MAX_LENGTH = 20_000;
+    public static final int MAX_DEPTH = 5;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
@@ -74,6 +78,10 @@ public class Ticket extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private Ticket parent;
 
     @ManyToMany
     @JoinTable(
@@ -131,6 +139,14 @@ public class Ticket extends BaseEntity {
         return new LinkedHashSet<>(mentions);
     }
 
+    public boolean hasParent(UUID parentId) {
+        return parent != null && parent.getId().equals(parentId);
+    }
+
+    public void changeParent(Ticket newParent) {
+        parent = newParent;
+    }
+
     public Optional<TicketChange> changeStatus(TicketStatus newStatus, User actor) {
         TicketStatus oldStatus = status;
         status = newStatus;
@@ -176,7 +192,11 @@ public class Ticket extends BaseEntity {
         return assignee == null ? null : assignee.toSummaryDto();
     }
 
-    public TicketDto toDto() {
+    private UUID parentId() {
+        return parent == null ? null : parent.getId();
+    }
+
+    public TicketDto toDto(SubIssueCountDto subIssues) {
         return new TicketDto(
             getId(),
             project.getId(),
@@ -189,12 +209,14 @@ public class Ticket extends BaseEntity {
             createdBy.toSummaryDto(),
             labels.stream().map(Label::toDto).toList(),
             MentionedUsers.byEmail(mentions),
+            parent == null ? null : new TicketParentDto(parent.getId(), parent.getTitle(), parent.getStatus()),
+            subIssues,
             getCreatedAt(),
             getUpdatedAt()
         );
     }
 
-    public TicketSummaryDto toSummaryDto(List<LabelDto> labelDtos) {
+    public TicketSummaryDto toSummaryDto(List<LabelDto> labelDtos, SubIssueCountDto subIssues) {
         return new TicketSummaryDto(
             getId(),
             project.getId(),
@@ -205,12 +227,14 @@ public class Ticket extends BaseEntity {
             assigneeSummary(),
             createdBy.toSummaryDto(),
             labelDtos,
+            parentId(),
+            subIssues,
             getCreatedAt(),
             getUpdatedAt()
         );
     }
 
-    public MyTicketDto toMyTicketDto(List<LabelDto> labelDtos) {
+    public MyTicketDto toMyTicketDto(List<LabelDto> labelDtos, SubIssueCountDto subIssues) {
         return new MyTicketDto(
             getId(),
             project.getId(),
@@ -223,6 +247,8 @@ public class Ticket extends BaseEntity {
             assigneeSummary(),
             createdBy.toSummaryDto(),
             labelDtos,
+            parentId(),
+            subIssues,
             getCreatedAt(),
             getUpdatedAt()
         );

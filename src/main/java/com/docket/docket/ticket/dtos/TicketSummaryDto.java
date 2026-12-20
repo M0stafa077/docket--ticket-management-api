@@ -19,6 +19,8 @@ public record TicketSummaryDto(
     UserSummaryDto assignee,
     UserSummaryDto createdBy,
     List<LabelDto> labels,
+    UUID parentId,
+    SubIssueCountDto subIssues,
     Instant createdAt,
     Instant updatedAt
 ) {

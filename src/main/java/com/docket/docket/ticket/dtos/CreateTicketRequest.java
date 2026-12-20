@@ -25,7 +25,8 @@ public record CreateTicketRequest(
     TicketStatus status,
     TicketPriority priority,
     LocalDate dueDate,
-    UUID assigneeId
+    UUID assigneeId,
+    UUID parentId
 ) {
 
     @AssertTrue(message = TicketRules.DUE_DATE_MESSAGE)

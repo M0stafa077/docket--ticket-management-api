@@ -21,6 +21,7 @@ import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.ticket.dtos.AssigneeRequest;
 import com.docket.docket.ticket.dtos.CreateTicketRequest;
 import com.docket.docket.ticket.dtos.DueDateRequest;
+import com.docket.docket.ticket.dtos.ParentRequest;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
 import com.docket.docket.ticket.dtos.TicketDto;
 import com.docket.docket.ticket.dtos.TicketFilter;
@@ -149,6 +150,38 @@ public class TicketController {
         @CurrentUser User user
     ) {
         return ApiResponse.ok(ticketService.unassign(tenantId, projectId, ticketId, user));
+    }
+
+    @PutMapping("/{ticketId}/parent")
+    ApiResponse<TicketDto> setParent(
+        @PathVariable UUID tenantId,
+        @PathVariable UUID projectId,
+        @PathVariable UUID ticketId,
+        @Valid @RequestBody ParentRequest request,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(ticketService.setParent(tenantId, projectId, ticketId, request.parentId(), user));
+    }
+
+    @DeleteMapping("/{ticketId}/parent")
+    ApiResponse<TicketDto> removeParent(
+        @PathVariable UUID tenantId,
+        @PathVariable UUID projectId,
+        @PathVariable UUID ticketId,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(ticketService.removeParent(tenantId, projectId, ticketId, user));
+    }
+
+    @GetMapping("/{ticketId}/sub-issues")
+    ApiResponse<PageDto<TicketSummaryDto>> subIssues(
+        @PathVariable UUID tenantId,
+        @PathVariable UUID projectId,
+        @PathVariable UUID ticketId,
+        @Valid PageQuery page,
+        @CurrentUser User user
+    ) {
+        return ApiResponse.ok(ticketSearchService.subIssues(tenantId, projectId, ticketId, page, user));
     }
 
     @GetMapping("/{ticketId}/history")
