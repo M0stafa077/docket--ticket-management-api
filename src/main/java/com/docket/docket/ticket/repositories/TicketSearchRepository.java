@@ -99,8 +99,17 @@ public class TicketSearchRepository {
                 }
             }
             if (filter.q() != null) {
-                conditions.add("lower(t.title) like lower(:titlePattern)" + LikePattern.ESCAPE_CLAUSE);
+                List<String> search = new ArrayList<>();
+                search.add("lower(t.title) like lower(:titlePattern)" + LikePattern.ESCAPE_CLAUSE);
                 params.put("titlePattern", LikePattern.containing(filter.q()));
+                TicketReference.parse(filter.q().strip()).ifPresent(reference -> {
+                    search.add("t.number = :ticketNumber" + (reference.hasProjectKey() ? " and p.key = :projectKey" : ""));
+                    params.put("ticketNumber", reference.number());
+                    if (reference.hasProjectKey()) {
+                        params.put("projectKey", reference.projectKey());
+                    }
+                });
+                conditions.add("(" + String.join(" or ", search) + ")");
             }
             if (!filter.status().isEmpty()) {
                 conditions.add("t.status in :statuses");

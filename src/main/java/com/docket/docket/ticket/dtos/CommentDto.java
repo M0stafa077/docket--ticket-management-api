@@ -12,6 +12,7 @@ public record CommentDto(
     boolean deleted,
     String text,
     List<UserSummaryDto> mentions,
+    List<TicketMentionDto> ticketMentions,
     UserSummaryDto author,
     long replyCount,
     Instant createdAt,

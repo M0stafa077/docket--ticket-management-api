@@ -17,6 +17,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.ticket.dtos.SubIssueCountDto;
+import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.enums.TicketStatus;
 
@@ -35,6 +36,13 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     List<TicketLabel> findLabelsByTicketIds(@Param("ticketIds") Collection<UUID> ticketIds);
 
     boolean existsByIdAndProjectId(UUID id, UUID projectId);
+
+    long countByProjectIdAndIdIn(UUID projectId, Collection<UUID> ids);
+
+    @Query("select new com.docket.docket.ticket.dtos.TicketMentionDto("
+        + "t.id, t.number, concat(p.key, '-', cast(t.number as string)), t.title, t.status)"
+        + " from Ticket t join t.project p where p.id = :projectId and t.id in :ids")
+    List<TicketMentionDto> findMentionsByIds(@Param("projectId") UUID projectId, @Param("ids") Collection<UUID> ids);
 
     @EntityGraph(attributePaths = { "createdBy", "assignee" })
     Page<Ticket> findByParentId(UUID parentId, Pageable pageable);

@@ -16,6 +16,7 @@ import com.docket.docket.ticket.dtos.LabelDto;
 import com.docket.docket.ticket.dtos.MyTicketDto;
 import com.docket.docket.ticket.dtos.SubIssueCountDto;
 import com.docket.docket.ticket.dtos.TicketDto;
+import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.ticket.dtos.TicketParentDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
 import com.docket.docket.ticket.enums.TicketChangeReason;
@@ -205,7 +206,7 @@ public class Ticket extends BaseEntity {
         return project.getKey() + "-" + number;
     }
 
-    public TicketDto toDto(SubIssueCountDto subIssues) {
+    public TicketDto toDto(SubIssueCountDto subIssues, List<TicketMentionDto> ticketMentions) {
         return new TicketDto(
             getId(),
             project.getId(),
@@ -220,6 +221,7 @@ public class Ticket extends BaseEntity {
             createdBy.toSummaryDto(),
             labels.stream().map(Label::toDto).toList(),
             MentionedUsers.byEmail(mentions),
+            ticketMentions,
             parent == null ? null : new TicketParentDto(parent.getId(), parent.getTitle(), parent.getStatus()),
             subIssues,
             getCreatedAt(),

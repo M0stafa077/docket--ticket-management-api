@@ -28,7 +28,7 @@ public class MentionService {
     private final ApplicationEventPublisher events;
 
     public Set<User> mentionedIn(UUID projectId, String text, Set<User> current) {
-        Set<UUID> userIds = MentionTokens.parse(text);
+        Set<UUID> userIds = MentionTokens.parseUsers(text);
         Set<User> mentioned = current.stream()
             .filter(user -> userIds.contains(user.getId()))
             .collect(Collectors.toCollection(LinkedHashSet::new));

@@ -23,6 +23,7 @@ public record TicketDto(
     UserSummaryDto createdBy,
     List<LabelDto> labels,
     List<UserSummaryDto> mentions,
+    List<TicketMentionDto> ticketMentions,
     TicketParentDto parent,
     SubIssueCountDto subIssues,
     Instant createdAt,

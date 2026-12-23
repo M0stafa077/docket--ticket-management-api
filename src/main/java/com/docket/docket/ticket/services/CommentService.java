@@ -19,6 +19,7 @@ import com.docket.docket.tenant.enums.TenantPermission;
 import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.ticket.dtos.CommentDto;
 import com.docket.docket.ticket.dtos.CreateCommentRequest;
+import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.ticket.dtos.UpdateCommentRequest;
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.entities.TicketComment;
@@ -48,6 +49,7 @@ public class CommentService {
     private final ProjectService projectService;
     private final TenantAccess access;
     private final MentionService mentionService;
+    private final TicketMentionService ticketMentionService;
 
     @Transactional
     public CommentDto create(
@@ -62,15 +64,16 @@ public class CommentService {
             .orElseThrow(TicketNotFoundException::new);
         TicketComment parent = request.parentId() == null ? null : lockParent(ticketId, request.parentId());
         Set<User> mentioned = mentionService.mentionedIn(projectId, request.text(), Set.of());
+        ticketMentionService.requireInProject(projectId, request.text(), "");
         TicketComment comment = comments.saveAndFlush(TicketComment.of(ticket, parent, user, request.text(), mentioned));
         mentionService.announce(tenantId, projectId, ticketId, comment.getId(), user, Set.of(), mentioned);
-        return comment.toDto(0);
+        return comment.toDto(0, ticketMentionService.mentionsIn(projectId, request.text()));
     }
 
     @Transactional(readOnly = true)
     public PageDto<CommentDto> list(UUID tenantId, UUID projectId, UUID ticketId, PageQuery page, User user) {
         requireTicket(tenantId, projectId, ticketId, user);
-        return withReplyCounts(comments.findByTicketIdAndParentIsNull(ticketId, page.toPageable(OLDEST_FIRST)));
+        return toDtos(projectId, comments.findByTicketIdAndParentIsNull(ticketId, page.toPageable(OLDEST_FIRST)));
     }
 
     @Transactional(readOnly = true)
@@ -86,7 +89,7 @@ public class CommentService {
         if (!comments.existsByIdAndTicketId(commentId, ticketId)) {
             throw new CommentNotFoundException();
         }
-        return withReplyCounts(comments.findByParentId(commentId, page.toPageable(OLDEST_FIRST)));
+        return toDtos(projectId, comments.findByParentId(commentId, page.toPageable(OLDEST_FIRST)));
     }
 
     @Transactional
@@ -108,10 +111,14 @@ public class CommentService {
         if (!comment.hasText(request.text())) {
             Set<User> before = comment.mentionedUsers();
             Set<User> after = mentionService.mentionedIn(projectId, request.text(), before);
+            ticketMentionService.requireInProject(projectId, request.text(), comment.getText());
             comment.edit(request.text(), after);
             mentionService.announce(tenantId, projectId, ticketId, commentId, user, before, after);
         }
-        return comments.saveAndFlush(comment).toDto(comments.countByParentId(commentId));
+        return comments.saveAndFlush(comment).toDto(
+            comments.countByParentId(commentId),
+            ticketMentionService.mentionsIn(projectId, request.text())
+        );
     }
 
     @Transactional
@@ -175,9 +182,9 @@ public class CommentService {
         }
     }
 
-    private PageDto<CommentDto> withReplyCounts(Page<TicketComment> page) {
+    private PageDto<CommentDto> toDtos(UUID projectId, Page<TicketComment> page) {
         List<UUID> ids = page.map(TicketComment::getId).getContent();
-        if (ids.isEmpty()) return PageDto.of(page.map(comment -> comment.toDto(0)));
+        if (ids.isEmpty()) return PageDto.of(page.map(comment -> comment.toDto(0, List.of())));
 
         Map<UUID, Long> counts = comments.countRepliesByParentIds(ids).stream()
             .collect(Collectors.toMap(ReplyCount::parentId, ReplyCount::count));
@@ -186,9 +193,12 @@ public class CommentService {
                 CommentMention::commentId,
                 Collectors.mapping(mention -> mention.user().toSummaryDto(), Collectors.toList())
             ));
+        Map<String, List<TicketMentionDto>> ticketMentions = ticketMentionService.mentionsByText(
+            projectId, page.stream().map(TicketComment::getText).toList());
         return PageDto.of(page.map(comment -> comment.toDto(
             counts.getOrDefault(comment.getId(), 0L),
-            mentions.getOrDefault(comment.getId(), List.of())
+            mentions.getOrDefault(comment.getId(), List.of()),
+            ticketMentions.getOrDefault(comment.getText(), List.of())
         )));
     }
 }

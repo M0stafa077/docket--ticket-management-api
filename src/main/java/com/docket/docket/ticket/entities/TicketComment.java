@@ -10,6 +10,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.ticket.dtos.CommentDto;
+import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 
@@ -106,17 +107,22 @@ public class TicketComment extends BaseEntity {
         mentions.clear();
     }
 
-    public CommentDto toDto(long replyCount) {
-        return toDto(replyCount, MentionedUsers.byEmail(mentions));
+    public CommentDto toDto(long replyCount, List<TicketMentionDto> ticketMentions) {
+        return toDto(replyCount, MentionedUsers.byEmail(mentions), ticketMentions);
     }
 
-    public CommentDto toDto(long replyCount, List<UserSummaryDto> mentionDtos) {
+    public CommentDto toDto(
+        long replyCount,
+        List<UserSummaryDto> mentionDtos,
+        List<TicketMentionDto> ticketMentions
+    ) {
         return new CommentDto(
             getId(),
             parent == null ? null : parent.getId(),
             deleted,
             deleted ? null : text,
             deleted ? List.of() : mentionDtos,
+            deleted ? List.of() : ticketMentions,
             deleted ? null : author.toSummaryDto(),
             replyCount,
             getCreatedAt(),

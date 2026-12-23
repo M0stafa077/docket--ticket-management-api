@@ -2,12 +2,9 @@ package com.docket.docket.ticket.services;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -35,6 +32,7 @@ import com.docket.docket.ticket.exceptions.ParentNotFoundException;
 import com.docket.docket.ticket.exceptions.SubIssueDepthExceededException;
 import com.docket.docket.ticket.exceptions.TicketNotFoundException;
 import com.docket.docket.ticket.repositories.TicketChangeRepository;
+import com.docket.docket.ticket.repositories.TicketReference;
 import com.docket.docket.ticket.repositories.TicketRepository;
 import com.docket.docket.user.entities.User;
 
@@ -48,13 +46,12 @@ public class TicketService {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt");
 
-    private static final Pattern TICKET_KEY = Pattern.compile("([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]{0,8})");
-
     private final TicketRepository tickets;
     private final TicketChangeRepository changes;
     private final ProjectService projectService;
     private final AssigneeService assigneeService;
     private final MentionService mentionService;
+    private final TicketMentionService ticketMentionService;
     private final TenantAccess access;
     private final TenantLock tenantLock;
 
@@ -76,6 +73,7 @@ public class TicketService {
         }
         String body = Objects.requireNonNullElse(request.body(), "");
         Set<User> mentioned = mentionService.mentionedIn(projectId, body, Set.of());
+        ticketMentionService.requireInProject(projectId, body, "");
         Ticket ticket = Ticket.of(
             project,
             number,
@@ -103,14 +101,13 @@ public class TicketService {
     @Transactional(readOnly = true)
     public TicketDto getByKey(UUID tenantId, String ticketKey, User user) {
         access.membershipOf(tenantId, user);
-        Matcher matcher = TICKET_KEY.matcher(ticketKey);
-        if (!matcher.matches()) {
-            throw new TicketNotFoundException();
-        }
-        UUID projectId = projectService.findIdByKey(tenantId, matcher.group(1).toUpperCase(Locale.ROOT))
+        TicketReference reference = TicketReference.parse(ticketKey)
+            .filter(TicketReference::hasProjectKey)
+            .orElseThrow(TicketNotFoundException::new);
+        UUID projectId = projectService.findIdByKey(tenantId, reference.projectKey())
             .filter(id -> projectService.hasAccess(tenantId, id, user))
             .orElseThrow(TicketNotFoundException::new);
-        return dtoOf(tickets.findByProjectIdAndNumber(projectId, Integer.parseInt(matcher.group(2)))
+        return dtoOf(tickets.findByProjectIdAndNumber(projectId, reference.number())
             .orElseThrow(TicketNotFoundException::new));
     }
 
@@ -154,6 +151,7 @@ public class TicketService {
         if (request.body() != null) {
             Set<User> before = ticket.mentionedUsers();
             Set<User> after = mentionService.mentionedIn(projectId, request.body(), before);
+            ticketMentionService.requireInProject(projectId, request.body(), ticket.getBody());
             ticket.changeBody(request.body(), after);
             mentionService.announce(tenantId, projectId, ticketId, null, user, before, after);
         }
@@ -236,8 +234,10 @@ public class TicketService {
     }
 
     private TicketDto dtoOf(Ticket ticket) {
-        return ticket.toDto(tickets.subIssueCountsOf(List.of(ticket.getId()))
-            .getOrDefault(ticket.getId(), SubIssueCountDto.NONE));
+        return ticket.toDto(
+            tickets.subIssueCountsOf(List.of(ticket.getId())).getOrDefault(ticket.getId(), SubIssueCountDto.NONE),
+            ticketMentionService.mentionsIn(ticket.getProject().getId(), ticket.getBody())
+        );
     }
 
     private Ticket lockParent(UUID projectId, UUID parentId) {

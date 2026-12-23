@@ -23,6 +23,11 @@ public record UpdateTicketRequest(
 
     @AssertTrue(message = TicketRules.MENTIONS_MESSAGE)
     boolean isBodyMentionsWithinLimit() {
-        return MentionTokens.isWithinLimit(body);
+        return MentionTokens.isWithinUserLimit(body);
+    }
+
+    @AssertTrue(message = TicketRules.TICKET_MENTIONS_MESSAGE)
+    boolean isBodyTicketMentionsWithinLimit() {
+        return MentionTokens.isWithinTicketLimit(body);
     }
 }

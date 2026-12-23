@@ -20,6 +20,11 @@ public record CreateCommentRequest(
 
     @AssertTrue(message = TicketRules.MENTIONS_MESSAGE)
     boolean isTextMentionsWithinLimit() {
-        return MentionTokens.isWithinLimit(text);
+        return MentionTokens.isWithinUserLimit(text);
+    }
+
+    @AssertTrue(message = TicketRules.TICKET_MENTIONS_MESSAGE)
+    boolean isTextTicketMentionsWithinLimit() {
+        return MentionTokens.isWithinTicketLimit(text);
     }
 }
