@@ -3,7 +3,6 @@ package com.docket.docket.ticket.entities;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,8 +18,6 @@ import com.docket.docket.ticket.dtos.TicketDto;
 import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.ticket.dtos.TicketParentDto;
 import com.docket.docket.ticket.dtos.TicketSummaryDto;
-import com.docket.docket.ticket.enums.TicketChangeReason;
-import com.docket.docket.ticket.enums.TicketField;
 import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketStatus;
 import com.docket.docket.user.dtos.UserSummaryDto;
@@ -153,45 +150,24 @@ public class Ticket extends BaseEntity {
         parent = newParent;
     }
 
-    public Optional<TicketChange> changeStatus(TicketStatus newStatus, User actor) {
-        TicketStatus oldStatus = status;
+    public void changeStatus(TicketStatus newStatus) {
         status = newStatus;
-        return TicketChange.between(this, TicketField.STATUS, oldStatus, newStatus, actor);
     }
 
-    public Optional<TicketChange> changePriority(TicketPriority newPriority, User actor) {
-        TicketPriority oldPriority = priority;
+    public void changePriority(TicketPriority newPriority) {
         priority = newPriority;
-        return TicketChange.between(this, TicketField.PRIORITY, oldPriority, newPriority, actor);
     }
 
-    public Optional<TicketChange> changeDueDate(LocalDate newDueDate, User actor) {
-        LocalDate oldDueDate = dueDate;
+    public void changeDueDate(LocalDate newDueDate) {
         dueDate = newDueDate;
-        return TicketChange.between(this, TicketField.DUE_DATE, oldDueDate, newDueDate, actor);
     }
 
-    public Optional<TicketChange> assignTo(User newAssignee, User actor) {
-        if (assignee != null && assignee.getId().equals(newAssignee.getId())) {
-            return Optional.empty();
-        }
-        return Optional.of(replaceAssignee(newAssignee, null, actor));
-    }
-
-    public Optional<TicketChange> unassign(User actor) {
-        if (assignee == null) return Optional.empty();
-
-        return Optional.of(replaceAssignee(null, null, actor));
-    }
-
-    public TicketChange unassignAfterAccessLoss(User actor) {
-        return replaceAssignee(null, TicketChangeReason.ACCESS_LOST, actor);
-    }
-
-    private TicketChange replaceAssignee(User newAssignee, TicketChangeReason reason, User actor) {
-        User oldAssignee = assignee;
+    public void assignTo(User newAssignee) {
         assignee = newAssignee;
-        return TicketChange.ofAssignee(this, oldAssignee, newAssignee, reason, actor);
+    }
+
+    public void unassign() {
+        assignee = null;
     }
 
     private UserSummaryDto assigneeSummary() {

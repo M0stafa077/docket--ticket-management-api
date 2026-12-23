@@ -48,6 +48,7 @@ public class TicketService {
 
     private final TicketRepository tickets;
     private final TicketChangeRepository changes;
+    private final TicketEditor editor;
     private final ProjectService projectService;
     private final AssigneeService assigneeService;
     private final MentionService mentionService;
@@ -156,14 +157,14 @@ public class TicketService {
             mentionService.announce(tenantId, projectId, ticketId, null, user, before, after);
         }
         if (request.status() != null) {
-            ticket.changeStatus(request.status(), user).ifPresent(changes::save);
+            editor.changeStatus(ticket, request.status(), user);
         }
         if (request.priority() != null) {
-            ticket.changePriority(request.priority(), user).ifPresent(changes::save);
+            editor.changePriority(ticket, request.priority(), user);
         }
         if (reopens && ticket.getAssignee() != null
             && !assigneeService.isAssignable(projectId, ticket.getAssignee().getId())) {
-            changes.save(ticket.unassignAfterAccessLoss(user));
+            editor.unassignAfterAccessLoss(ticket, user);
         }
         return dtoOf(tickets.saveAndFlush(ticket));
     }
@@ -180,14 +181,14 @@ public class TicketService {
         projectService.requireAccess(tenantId, projectId, user);
         User assignee = assigneeService.requireAssignable(projectId, assigneeId);
         Ticket ticket = lockInProject(projectId, ticketId);
-        ticket.assignTo(assignee, user).ifPresent(changes::save);
+        editor.assign(ticket, assignee, user);
         return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
     public TicketDto unassign(UUID tenantId, UUID projectId, UUID ticketId, User user) {
         Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
-        ticket.unassign(user).ifPresent(changes::save);
+        editor.unassign(ticket, user);
         return dtoOf(tickets.saveAndFlush(ticket));
     }
 
@@ -229,7 +230,7 @@ public class TicketService {
 
     private TicketDto changeDueDate(UUID tenantId, UUID projectId, UUID ticketId, LocalDate dueDate, User user) {
         Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
-        ticket.changeDueDate(dueDate, user).ifPresent(changes::save);
+        editor.changeDueDate(ticket, dueDate, user);
         return dtoOf(tickets.saveAndFlush(ticket));
     }
 

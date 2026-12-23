@@ -58,42 +58,34 @@ public class TicketChange extends BaseEntity {
     @JoinColumn(name = "changed_by", nullable = false)
     private User changedBy;
 
-    static Optional<TicketChange> between(
+    public static Optional<TicketChange> between(
         Ticket ticket,
         TicketField field,
         Object oldValue,
         Object newValue,
-        User changedBy
-    ) {
-        if (Objects.equals(oldValue, newValue)) {
-            return Optional.empty();
-        }
-        TicketChange change = of(ticket, field, changedBy);
-        change.oldValue = Objects.toString(oldValue, null);
-        change.newValue = Objects.toString(newValue, null);
-        return Optional.of(change);
-    }
-
-    static TicketChange ofAssignee(
-        Ticket ticket,
-        User oldAssignee,
-        User newAssignee,
         TicketChangeReason reason,
         User changedBy
     ) {
-        TicketChange change = of(ticket, TicketField.ASSIGNEE, changedBy);
-        change.oldAssignee = oldAssignee;
-        change.newAssignee = newAssignee;
-        change.reason = reason;
-        return change;
-    }
-
-    private static TicketChange of(Ticket ticket, TicketField field, User changedBy) {
+        if (Objects.equals(comparable(oldValue), comparable(newValue))) {
+            return Optional.empty();
+        }
         TicketChange change = new TicketChange();
         change.ticket = ticket;
         change.field = field;
+        change.reason = reason;
         change.changedBy = changedBy;
-        return change;
+        if (field == TicketField.ASSIGNEE) {
+            change.oldAssignee = (User) oldValue;
+            change.newAssignee = (User) newValue;
+        } else {
+            change.oldValue = Objects.toString(oldValue, null);
+            change.newValue = Objects.toString(newValue, null);
+        }
+        return Optional.of(change);
+    }
+
+    private static Object comparable(Object value) {
+        return value instanceof User user ? user.getId() : value;
     }
 
     public TicketChangeDto toDto() {
