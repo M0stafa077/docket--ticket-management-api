@@ -1,10 +1,10 @@
 package com.docket.docket.ticket.repositories;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -20,7 +20,9 @@ public interface LabelRepository extends JpaRepository<Label, UUID> {
     String USABLE_IN_PROJECT = "(l.project.id = :projectId or l.project is null)";
 
     @Query("select l from Label l where " + USABLE_IN_PROJECT)
-    Page<Label> findUsableIn(@Param("projectId") UUID projectId, Pageable pageable);
+    List<Label> findUsableIn(@Param("projectId") UUID projectId, Sort sort);
+
+    long countByProjectId(UUID projectId);
 
     @Query("select count(l) > 0 from Label l where l.id = :id and " + USABLE_IN_PROJECT)
     boolean existsUsableIn(@Param("id") UUID id, @Param("projectId") UUID projectId);

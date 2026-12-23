@@ -11,6 +11,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://docket-postgres:5432/${POSTGRES_DB:-docket}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-docket}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SPRING_DATA_REDIS_HOST: docket-redis
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     ports:
       - "${APP_PORT:-8080}:8080"

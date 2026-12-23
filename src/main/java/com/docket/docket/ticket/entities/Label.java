@@ -24,6 +24,7 @@ import lombok.NoArgsConstructor;
 public class Label extends BaseEntity {
 
     public static final int NAME_MAX_LENGTH = 50;
+    public static final int MAX_PER_PROJECT = 200;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id")
