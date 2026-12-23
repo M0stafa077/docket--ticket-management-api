@@ -20,6 +20,7 @@ import com.docket.docket.project.dtos.ProjectMemberDto;
 import com.docket.docket.project.entities.Project;
 import com.docket.docket.project.entities.ProjectGroup;
 import com.docket.docket.project.entities.ProjectMember;
+import com.docket.docket.project.events.ProjectMembersAddedEvent;
 import com.docket.docket.project.repositories.ProjectGroupRepository;
 import com.docket.docket.project.repositories.ProjectMemberRepository;
 import com.docket.docket.tenant.enums.TenantPermission;
@@ -74,6 +75,16 @@ public class ProjectMemberService {
             .map(member -> ProjectMember.of(project, member, user))
             .toList();
         projectMembers.saveAll(added);
+        if (!added.isEmpty()) {
+            events.publishEvent(
+                new ProjectMembersAddedEvent(
+                    tenantId,
+                    projectId,
+                    user.getId(),
+                    added.stream().map(member -> member.getUser().getId()).toList()
+                )
+            );
+        }
         return new AddedDto(added.size());
     }
 

@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.entities.TicketChange;
 import com.docket.docket.ticket.enums.TicketPriority;
 import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.ticket.events.TicketAssignedEvent;
 import com.docket.docket.ticket.exceptions.ParentCycleException;
 import com.docket.docket.ticket.exceptions.ParentNotFoundException;
 import com.docket.docket.ticket.exceptions.SubIssueDepthExceededException;
@@ -55,6 +57,7 @@ public class TicketService {
     private final TicketMentionService ticketMentionService;
     private final TenantAccess access;
     private final TenantLock tenantLock;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public TicketDto create(UUID tenantId, UUID projectId, CreateTicketRequest request, User user) {
@@ -90,6 +93,17 @@ public class TicketService {
         ticket.changeParent(parent);
         tickets.saveAndFlush(ticket);
         mentionService.announce(tenantId, projectId, ticket.getId(), null, user, Set.of(), mentioned);
+        if (assignee != null) {
+            events.publishEvent(
+                new TicketAssignedEvent(
+                    tenantId,
+                    projectId,
+                    ticket.getId(),
+                    user.getId(),
+                    assignee.getId()
+                )
+            );
+        }
         return dtoOf(ticket);
     }
 
@@ -181,8 +195,21 @@ public class TicketService {
         projectService.requireAccess(tenantId, projectId, user);
         User assignee = assigneeService.requireAssignable(projectId, assigneeId);
         Ticket ticket = lockInProject(projectId, ticketId);
+        boolean assigneeChanges = ticket.getAssignee() == null || !ticket.getAssignee().getId().equals(assigneeId);
         editor.assign(ticket, assignee, user);
-        return dtoOf(tickets.saveAndFlush(ticket));
+        tickets.saveAndFlush(ticket);
+        if (assigneeChanges) {
+            events.publishEvent(
+                new TicketAssignedEvent(
+                    tenantId,
+                    projectId,
+                    ticketId,
+                    user.getId(),
+                    assigneeId
+                )
+            );
+        }
+        return dtoOf(ticket);
     }
 
     @Transactional

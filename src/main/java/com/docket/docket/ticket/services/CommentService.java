@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.ticket.dtos.UpdateCommentRequest;
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.entities.TicketComment;
+import com.docket.docket.ticket.events.CommentCreatedEvent;
 import com.docket.docket.ticket.exceptions.CommentDeletedException;
 import com.docket.docket.ticket.exceptions.CommentNotFoundException;
 import com.docket.docket.ticket.exceptions.NotCommentAuthorException;
@@ -50,6 +52,7 @@ public class CommentService {
     private final TenantAccess access;
     private final MentionService mentionService;
     private final TicketMentionService ticketMentionService;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public CommentDto create(
@@ -67,6 +70,18 @@ public class CommentService {
         ticketMentionService.requireInProject(projectId, request.text(), "");
         TicketComment comment = comments.saveAndFlush(TicketComment.of(ticket, parent, user, request.text(), mentioned));
         mentionService.announce(tenantId, projectId, ticketId, comment.getId(), user, Set.of(), mentioned);
+        events.publishEvent(
+            new CommentCreatedEvent(
+                tenantId,
+                projectId,
+                ticketId,
+                comment.getId(),
+                user.getId(),
+                ticket.getCreatedBy().getId(),
+                ticket.getAssignee() == null ? null : ticket.getAssignee().getId(),
+                mentioned.stream().map(User::getId).toList()
+            )
+        );
         return comment.toDto(0, ticketMentionService.mentionsIn(projectId, request.text()));
     }
 
@@ -170,7 +185,8 @@ public class CommentService {
     }
 
     private TicketComment lockComment(UUID tenantId, UUID projectId, UUID ticketId, UUID commentId, User user) {
-        requireTicket(tenantId, projectId, ticketId, user);
+        projectService.requireAccess(tenantId, projectId, user);
+        tickets.pessimisticReadLockByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new);
         return comments.pessimisticWriteLockByIdAndTicketId(commentId, ticketId)
             .orElseThrow(CommentNotFoundException::new);
     }
