@@ -38,5 +38,6 @@ out/
 
 ### Secrets ###
 application-local.properties
+.env
 
 docs
