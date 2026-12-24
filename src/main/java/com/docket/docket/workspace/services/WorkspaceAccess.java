@@ -1,29 +1,29 @@
-package com.docket.docket.tenant.services;
+package com.docket.docket.workspace.services;
 
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
-import com.docket.docket.tenant.entities.TenantMembership;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.exceptions.TenantNotFoundException;
-import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.exceptions.WorkspaceNotFoundException;
+import com.docket.docket.workspace.repositories.WorkspaceMembershipRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class TenantAccess {
+public class WorkspaceAccess {
 
-    private final TenantMembershipRepository memberships;
+    private final WorkspaceMembershipRepository memberships;
 
-    public TenantMembership membershipOf(UUID tenantId, User user) {
-        return memberships.findByTenantIdAndUserId(tenantId, user.getId())
-            .orElseThrow(TenantNotFoundException::new);
+    public WorkspaceMembership membershipOf(UUID workspaceId, User user) {
+        return memberships.findByWorkspaceIdAndUserId(workspaceId, user.getId())
+            .orElseThrow(WorkspaceNotFoundException::new);
     }
 
-    public TenantMembership require(UUID tenantId, User user, TenantPermission permission) {
-        return membershipOf(tenantId, user).require(permission);
+    public WorkspaceMembership require(UUID workspaceId, User user, WorkspacePermission permission) {
+        return membershipOf(workspaceId, user).require(permission);
     }
 }

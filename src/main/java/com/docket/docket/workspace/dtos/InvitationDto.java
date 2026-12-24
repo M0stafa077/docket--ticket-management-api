@@ -1,17 +1,17 @@
-package com.docket.docket.tenant.dtos;
+package com.docket.docket.workspace.dtos;
 
 import java.time.Instant;
 import java.util.UUID;
 
-import com.docket.docket.tenant.enums.InvitationStatus;
-import com.docket.docket.tenant.enums.TenantRole;
+import com.docket.docket.workspace.enums.InvitationStatus;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
 public record InvitationDto(
     UUID id,
-    UUID tenantId,
-    String tenantName,
+    UUID workspaceId,
+    String workspaceName,
     String email,
-    TenantRole role,
+    WorkspaceRole role,
     InvitationStatus status,
     Instant expiresAt
 ) {

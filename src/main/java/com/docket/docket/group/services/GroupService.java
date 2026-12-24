@@ -22,14 +22,14 @@ import com.docket.docket.group.exceptions.GroupNameTakenException;
 import com.docket.docket.group.exceptions.GroupNotFoundException;
 import com.docket.docket.group.repositories.GroupMemberRepository;
 import com.docket.docket.group.repositories.GroupRepository;
-import com.docket.docket.tenant.entities.TenantMembership;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.events.AccessReducedEvent;
-import com.docket.docket.tenant.services.TenantAccess;
-import com.docket.docket.tenant.services.TenantLock;
-import com.docket.docket.tenant.services.TenantMemberService;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.events.AccessReducedEvent;
+import com.docket.docket.workspace.services.WorkspaceAccess;
+import com.docket.docket.workspace.services.WorkspaceLock;
+import com.docket.docket.workspace.services.WorkspaceMemberService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -42,53 +42,53 @@ public class GroupService {
 
     private final GroupRepository groups;
     private final GroupMemberRepository groupMembers;
-    private final TenantAccess access;
-    private final TenantLock tenantLock;
-    private final TenantMemberService tenantMembers;
+    private final WorkspaceAccess access;
+    private final WorkspaceLock workspaceLock;
+    private final WorkspaceMemberService workspaceMembers;
     private final ApplicationEventPublisher events;
 
     @Transactional
-    public GroupDto create(UUID tenantId, String name, User user) {
-        TenantMembership membership = access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
-        return saveUnique(Group.of(membership.getTenant(), name)).toDto();
+    public GroupDto create(UUID workspaceId, String name, User user) {
+        WorkspaceMembership membership = access.require(workspaceId, user, WorkspacePermission.MANAGE_GROUPS);
+        return saveUnique(Group.of(membership.getWorkspace(), name)).toDto();
     }
 
     @Transactional(readOnly = true)
-    public PageDto<GroupDto> list(UUID tenantId, PageQuery page, User user) {
-        access.membershipOf(tenantId, user);
-        return PageDto.of(groups.findByTenantId(tenantId, page.toPageable(BY_NAME)).map(Group::toDto));
+    public PageDto<GroupDto> list(UUID workspaceId, PageQuery page, User user) {
+        access.membershipOf(workspaceId, user);
+        return PageDto.of(groups.findByWorkspaceId(workspaceId, page.toPageable(BY_NAME)).map(Group::toDto));
     }
 
     @Transactional
-    public GroupDto rename(UUID tenantId, UUID groupId, String name, User user) {
-        access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
-        Group group = findInTenant(tenantId, groupId);
+    public GroupDto rename(UUID workspaceId, UUID groupId, String name, User user) {
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_GROUPS);
+        Group group = findInWorkspace(workspaceId, groupId);
         group.rename(name);
         return saveUnique(group).toDto();
     }
 
     @Transactional
-    public void delete(UUID tenantId, UUID groupId, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
-        groups.delete(lockInTenant(tenantId, groupId));
-        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
+    public void delete(UUID workspaceId, UUID groupId, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_GROUPS);
+        groups.delete(lockInWorkspace(workspaceId, groupId));
+        events.publishEvent(new AccessReducedEvent(workspaceId, user.getId()));
     }
 
     @Transactional(readOnly = true)
-    public PageDto<UserSummaryDto> listMembers(UUID tenantId, UUID groupId, PageQuery page, User user) {
-        access.membershipOf(tenantId, user);
-        findInTenant(tenantId, groupId);
+    public PageDto<UserSummaryDto> listMembers(UUID workspaceId, UUID groupId, PageQuery page, User user) {
+        access.membershipOf(workspaceId, user);
+        findInWorkspace(workspaceId, groupId);
         return PageDto.of(groupMembers.findByGroupId(groupId, page.toPageable(BY_CREATED_AT))
             .map(member -> member.getUser().toSummaryDto()));
     }
 
     @Transactional
-    public AddedDto addMembers(UUID tenantId, UUID groupId, List<UUID> userIds, User user) {
-        tenantLock.pessimisticRead(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
-        Group group = lockInTenant(tenantId, groupId);
-        List<User> users = tenantMembers.requireMembers(tenantId, userIds);
+    public AddedDto addMembers(UUID workspaceId, UUID groupId, List<UUID> userIds, User user) {
+        workspaceLock.pessimisticRead(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_GROUPS);
+        Group group = lockInWorkspace(workspaceId, groupId);
+        List<User> users = workspaceMembers.requireMembers(workspaceId, userIds);
         Set<UUID> existing = groupMembers.findUserIdsIn(groupId, userIds);
         List<GroupMember> added = users.stream()
             .filter(member -> !existing.contains(member.getId()))
@@ -99,21 +99,22 @@ public class GroupService {
     }
 
     @Transactional
-    public void removeMember(UUID tenantId, UUID groupId, UUID userId, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_GROUPS);
-        findInTenant(tenantId, groupId);
+    public void removeMember(UUID workspaceId, UUID groupId, UUID userId, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_GROUPS);
+        findInWorkspace(workspaceId, groupId);
         groupMembers.deleteByGroupIdAndUserId(groupId, userId);
-        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
+        events.publishEvent(new AccessReducedEvent(workspaceId, user.getId()));
     }
 
     @Transactional(readOnly = true)
-    public Group findInTenant(UUID tenantId, UUID groupId) {
-        return groups.findByIdAndTenantId(groupId, tenantId).orElseThrow(GroupNotFoundException::new);
+    public Group findInWorkspace(UUID workspaceId, UUID groupId) {
+        return groups.findByIdAndWorkspaceId(groupId, workspaceId).orElseThrow(GroupNotFoundException::new);
     }
 
-    private Group lockInTenant(UUID tenantId, UUID groupId) {
-        return groups.pessimisticWriteLockByIdAndTenantId(groupId, tenantId).orElseThrow(GroupNotFoundException::new);
+    private Group lockInWorkspace(UUID workspaceId, UUID groupId) {
+        return groups.pessimisticWriteLockByIdAndWorkspaceId(groupId, workspaceId)
+            .orElseThrow(GroupNotFoundException::new);
     }
 
     private Group saveUnique(Group group) {

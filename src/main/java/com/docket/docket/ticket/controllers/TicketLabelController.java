@@ -17,7 +17,7 @@ import com.docket.docket.user.entities.User;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/tickets/{ticketId}/labels")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/tickets/{ticketId}/labels")
 @RequiredArgsConstructor
 public class TicketLabelController {
 
@@ -26,24 +26,24 @@ public class TicketLabelController {
     @PostMapping("/{labelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void add(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @PathVariable UUID labelId,
         @CurrentUser User user
     ) {
-        labelService.addToTicket(tenantId, projectId, ticketId, labelId, user);
+        labelService.addToTicket(workspaceId, projectId, ticketId, labelId, user);
     }
 
     @DeleteMapping("/{labelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @PathVariable UUID labelId,
         @CurrentUser User user
     ) {
-        labelService.removeFromTicket(tenantId, projectId, ticketId, labelId, user);
+        labelService.removeFromTicket(workspaceId, projectId, ticketId, labelId, user);
     }
 }

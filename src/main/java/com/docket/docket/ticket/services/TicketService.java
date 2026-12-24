@@ -16,9 +16,6 @@ import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.project.entities.Project;
 import com.docket.docket.project.services.ProjectService;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.services.TenantAccess;
-import com.docket.docket.tenant.services.TenantLock;
 import com.docket.docket.ticket.dtos.CreateTicketRequest;
 import com.docket.docket.ticket.dtos.SubIssueCountDto;
 import com.docket.docket.ticket.dtos.TicketChangeDto;
@@ -37,6 +34,9 @@ import com.docket.docket.ticket.repositories.TicketChangeRepository;
 import com.docket.docket.ticket.repositories.TicketReference;
 import com.docket.docket.ticket.repositories.TicketRepository;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.services.WorkspaceAccess;
+import com.docket.docket.workspace.services.WorkspaceLock;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,18 +55,18 @@ public class TicketService {
     private final AssigneeService assigneeService;
     private final MentionService mentionService;
     private final TicketMentionService ticketMentionService;
-    private final TenantAccess access;
-    private final TenantLock tenantLock;
+    private final WorkspaceAccess access;
+    private final WorkspaceLock workspaceLock;
     private final ApplicationEventPublisher events;
 
     @Transactional
-    public TicketDto create(UUID tenantId, UUID projectId, CreateTicketRequest request, User user) {
+    public TicketDto create(UUID workspaceId, UUID projectId, CreateTicketRequest request, User user) {
         if (request.assigneeId() != null) {
-            tenantLock.pessimisticRead(tenantId);
+            workspaceLock.pessimisticRead(workspaceId);
         }
-        projectService.requireAccess(tenantId, projectId, user);
-        int number = projectService.takeTicketNumber(tenantId, projectId);
-        Project project = projectService.findInTenant(tenantId, projectId);
+        projectService.requireAccess(workspaceId, projectId, user);
+        int number = projectService.takeTicketNumber(workspaceId, projectId);
+        Project project = projectService.findInWorkspace(workspaceId, projectId);
         User assignee = request.assigneeId() == null
             ? null
             : assigneeService.requireAssignable(projectId, request.assigneeId());
@@ -92,11 +92,11 @@ public class TicketService {
         );
         ticket.changeParent(parent);
         tickets.saveAndFlush(ticket);
-        mentionService.announce(tenantId, projectId, ticket.getId(), null, user, Set.of(), mentioned);
+        mentionService.announce(workspaceId, projectId, ticket.getId(), null, user, Set.of(), mentioned);
         if (assignee != null) {
             events.publishEvent(
                 new TicketAssignedEvent(
-                    tenantId,
+                    workspaceId,
                     projectId,
                     ticket.getId(),
                     user.getId(),
@@ -108,28 +108,28 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public TicketDto get(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    public TicketDto get(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         return dtoOf(tickets.findByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new));
     }
 
     @Transactional(readOnly = true)
-    public TicketDto getByKey(UUID tenantId, String ticketKey, User user) {
-        access.membershipOf(tenantId, user);
+    public TicketDto getByKey(UUID workspaceId, String ticketKey, User user) {
+        access.membershipOf(workspaceId, user);
         TicketReference reference = TicketReference.parse(ticketKey)
             .filter(TicketReference::hasProjectKey)
             .orElseThrow(TicketNotFoundException::new);
-        UUID projectId = projectService.findIdByKey(tenantId, reference.projectKey())
-            .filter(id -> projectService.hasAccess(tenantId, id, user))
+        UUID projectId = projectService.findIdByKey(workspaceId, reference.projectKey())
+            .filter(id -> projectService.hasAccess(workspaceId, id, user))
             .orElseThrow(TicketNotFoundException::new);
         return dtoOf(tickets.findByProjectIdAndNumber(projectId, reference.number())
             .orElseThrow(TicketNotFoundException::new));
     }
 
     @Transactional
-    public TicketDto setParent(UUID tenantId, UUID projectId, UUID ticketId, UUID parentId, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
-        projectService.lockInTenant(tenantId, projectId);
+    public TicketDto setParent(UUID workspaceId, UUID projectId, UUID ticketId, UUID parentId, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
+        projectService.lockInWorkspace(workspaceId, projectId);
         Ticket ticket = lockInProject(projectId, ticketId);
         if (ticket.hasParent(parentId)) return dtoOf(ticket);
 
@@ -144,21 +144,21 @@ public class TicketService {
     }
 
     @Transactional
-    public TicketDto removeParent(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
-        projectService.lockInTenant(tenantId, projectId);
+    public TicketDto removeParent(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
+        projectService.lockInWorkspace(workspaceId, projectId);
         Ticket ticket = lockInProject(projectId, ticketId);
         ticket.changeParent(null);
         return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
-    public TicketDto update(UUID tenantId, UUID projectId, UUID ticketId, UpdateTicketRequest request, User user) {
+    public TicketDto update(UUID workspaceId, UUID projectId, UUID ticketId, UpdateTicketRequest request, User user) {
         boolean setsOpenStatus = request.status() != null && request.status().isOpen();
         if (setsOpenStatus) {
-            tenantLock.pessimisticRead(tenantId);
+            workspaceLock.pessimisticRead(workspaceId);
         }
-        Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
+        Ticket ticket = lockAccessible(workspaceId, projectId, ticketId, user);
         boolean reopens = setsOpenStatus && !ticket.getStatus().isOpen();
         if (request.title() != null) {
             ticket.changeTitle(request.title());
@@ -168,7 +168,7 @@ public class TicketService {
             Set<User> after = mentionService.mentionedIn(projectId, request.body(), before);
             ticketMentionService.requireInProject(projectId, request.body(), ticket.getBody());
             ticket.changeBody(request.body(), after);
-            mentionService.announce(tenantId, projectId, ticketId, null, user, before, after);
+            mentionService.announce(workspaceId, projectId, ticketId, null, user, before, after);
         }
         if (request.status() != null) {
             editor.changeStatus(ticket, request.status(), user);
@@ -185,14 +185,14 @@ public class TicketService {
 
     @Transactional
     public TicketDto assign(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         UUID assigneeId,
         User user
     ) {
-        tenantLock.pessimisticRead(tenantId);
-        projectService.requireAccess(tenantId, projectId, user);
+        workspaceLock.pessimisticRead(workspaceId);
+        projectService.requireAccess(workspaceId, projectId, user);
         User assignee = assigneeService.requireAssignable(projectId, assigneeId);
         Ticket ticket = lockInProject(projectId, ticketId);
         boolean assigneeChanges = ticket.getAssignee() == null || !ticket.getAssignee().getId().equals(assigneeId);
@@ -201,7 +201,7 @@ public class TicketService {
         if (assigneeChanges) {
             events.publishEvent(
                 new TicketAssignedEvent(
-                    tenantId,
+                    workspaceId,
                     projectId,
                     ticketId,
                     user.getId(),
@@ -213,31 +213,31 @@ public class TicketService {
     }
 
     @Transactional
-    public TicketDto unassign(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
+    public TicketDto unassign(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        Ticket ticket = lockAccessible(workspaceId, projectId, ticketId, user);
         editor.unassign(ticket, user);
         return dtoOf(tickets.saveAndFlush(ticket));
     }
 
     @Transactional
-    public TicketDto setDueDate(UUID tenantId, UUID projectId, UUID ticketId, LocalDate dueDate, User user) {
-        return changeDueDate(tenantId, projectId, ticketId, dueDate, user);
+    public TicketDto setDueDate(UUID workspaceId, UUID projectId, UUID ticketId, LocalDate dueDate, User user) {
+        return changeDueDate(workspaceId, projectId, ticketId, dueDate, user);
     }
 
     @Transactional
-    public TicketDto clearDueDate(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        return changeDueDate(tenantId, projectId, ticketId, null, user);
+    public TicketDto clearDueDate(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        return changeDueDate(workspaceId, projectId, ticketId, null, user);
     }
 
     @Transactional(readOnly = true)
     public PageDto<TicketChangeDto> history(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         PageQuery page,
         User user
     ) {
-        projectService.requireAccess(tenantId, projectId, user);
+        projectService.requireAccess(workspaceId, projectId, user);
         if (!tickets.existsByIdAndProjectId(ticketId, projectId)) {
             throw new TicketNotFoundException();
         }
@@ -246,17 +246,17 @@ public class TicketService {
     }
 
     @Transactional
-    public void delete(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        access.require(tenantId, user, TenantPermission.DELETE_TICKETS);
-        tickets.delete(lockAccessible(tenantId, projectId, ticketId, user));
+    public void delete(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        access.require(workspaceId, user, WorkspacePermission.DELETE_TICKETS);
+        tickets.delete(lockAccessible(workspaceId, projectId, ticketId, user));
         UUID userId = user.getId();
         AfterCommit.run(() -> log.info(
-            "Ticket deleted: userId={} tenantId={} projectId={} ticketId={}",
-            userId, tenantId, projectId, ticketId));
+            "Ticket deleted: userId={} workspaceId={} projectId={} ticketId={}",
+            userId, workspaceId, projectId, ticketId));
     }
 
-    private TicketDto changeDueDate(UUID tenantId, UUID projectId, UUID ticketId, LocalDate dueDate, User user) {
-        Ticket ticket = lockAccessible(tenantId, projectId, ticketId, user);
+    private TicketDto changeDueDate(UUID workspaceId, UUID projectId, UUID ticketId, LocalDate dueDate, User user) {
+        Ticket ticket = lockAccessible(workspaceId, projectId, ticketId, user);
         editor.changeDueDate(ticket, dueDate, user);
         return dtoOf(tickets.saveAndFlush(ticket));
     }
@@ -279,8 +279,8 @@ public class TicketService {
         }
     }
 
-    private Ticket lockAccessible(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    private Ticket lockAccessible(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         return lockInProject(projectId, ticketId);
     }
 

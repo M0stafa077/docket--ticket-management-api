@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.entities;
+package com.docket.docket.workspace.entities;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -7,10 +7,10 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
-import com.docket.docket.tenant.dtos.InvitationDto;
-import com.docket.docket.tenant.enums.InvitationStatus;
-import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.InvitationDto;
+import com.docket.docket.workspace.enums.InvitationStatus;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,24 +25,24 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "tenant_invitations")
+@Table(name = "workspace_invitations")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class TenantInvitation extends BaseEntity {
+public class WorkspaceInvitation extends BaseEntity {
 
     private static final Duration TTL = Duration.ofDays(7);
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tenant_id", nullable = false)
+    @JoinColumn(name = "workspace_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
-    private Tenant tenant;
+    private Workspace workspace;
 
     @Column(nullable = false)
     private String email;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private TenantRole role;
+    private WorkspaceRole role;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "invited_by", nullable = false)
@@ -55,9 +55,15 @@ public class TenantInvitation extends BaseEntity {
     @Column(nullable = false)
     private Instant expiresAt;
 
-    public static TenantInvitation of(Tenant tenant, String email, TenantRole role, User invitedBy, Instant now) {
-        TenantInvitation invitation = new TenantInvitation();
-        invitation.tenant = tenant;
+    public static WorkspaceInvitation of(
+        Workspace workspace,
+        String email,
+        WorkspaceRole role,
+        User invitedBy,
+        Instant now
+    ) {
+        WorkspaceInvitation invitation = new WorkspaceInvitation();
+        invitation.workspace = workspace;
         invitation.email = User.normalizeEmail(email);
         invitation.role = role;
         invitation.invitedBy = invitedBy;
@@ -85,8 +91,8 @@ public class TenantInvitation extends BaseEntity {
     public InvitationDto toDto() {
         return new InvitationDto(
             getId(),
-            tenant.getId(),
-            tenant.getName(),
+            workspace.getId(),
+            workspace.getName(),
             email,
             role,
             status,

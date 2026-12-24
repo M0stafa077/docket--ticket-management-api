@@ -90,10 +90,10 @@ public class TicketSearchRepository {
                     conditions.add("p.id = :projectId");
                     params.put("projectId", inProject.projectId());
                 }
-                case TicketScope.AssignedInTenant assigned -> {
-                    conditions.add("p.tenant.id = :tenantId and u.id = :userId and "
+                case TicketScope.AssignedInWorkspace assigned -> {
+                    conditions.add("p.workspace.id = :workspaceId and u.id = :userId and "
                         + AssigneeRepository.CAN_BE_ASSIGNED);
-                    params.put("tenantId", assigned.tenantId());
+                    params.put("workspaceId", assigned.workspaceId());
                     params.put("userId", assigned.userId());
                     params.put("allProjectsRoles", AssigneeRepository.ALL_PROJECTS_ROLES);
                 }

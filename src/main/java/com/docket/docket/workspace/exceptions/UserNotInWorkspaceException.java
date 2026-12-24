@@ -1,10 +1,10 @@
-package com.docket.docket.tenant.exceptions;
+package com.docket.docket.workspace.exceptions;
 
 import com.docket.docket.common.exceptions.BusinessRuleException;
 
-public class UserNotInTenantException extends BusinessRuleException {
+public class UserNotInWorkspaceException extends BusinessRuleException {
 
-    public UserNotInTenantException() {
-        super("user_not_in_tenant", "User is not a member of the tenant");
+    public UserNotInWorkspaceException() {
+        super("user_not_in_workspace", "User is not a member of the workspace");
     }
 }

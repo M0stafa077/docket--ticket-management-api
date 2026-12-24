@@ -15,11 +15,11 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.ticket.dtos.SubIssueCountDto;
 import com.docket.docket.ticket.dtos.TicketMentionDto;
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.enums.TicketStatus;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
 import jakarta.persistence.LockModeType;
 
@@ -94,12 +94,12 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Ticket t join t.project p join t.assignee u"
-        + " where p.tenant.id = :tenantId and t.status in :statuses and not "
+        + " where p.workspace.id = :workspaceId and t.status in :statuses and not "
         + AssigneeRepository.CAN_BE_ASSIGNED
         + " order by t.id")
     List<Ticket> pessimisticWriteLockWithAssigneeWithoutAccess(
-        @Param("tenantId") UUID tenantId,
+        @Param("workspaceId") UUID workspaceId,
         @Param("statuses") Collection<TicketStatus> statuses,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles
     );
 }

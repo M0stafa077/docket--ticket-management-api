@@ -1,6 +1,6 @@
-package com.docket.docket.tenant.events;
+package com.docket.docket.workspace.events;
 
 import java.util.UUID;
 
-public record AccessReducedEvent(UUID tenantId, UUID actorId) {
+public record AccessReducedEvent(UUID workspaceId, UUID actorId) {
 }

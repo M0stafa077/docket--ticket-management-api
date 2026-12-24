@@ -28,7 +28,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/tickets/{ticketId}/comments")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/tickets/{ticketId}/comments")
 @RequiredArgsConstructor
 public class CommentController {
 
@@ -37,60 +37,60 @@ public class CommentController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<CommentDto> create(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid @RequestBody CreateCommentRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(commentService.create(tenantId, projectId, ticketId, request, user));
+        return ApiResponse.ok(commentService.create(workspaceId, projectId, ticketId, request, user));
     }
 
     @GetMapping
     ApiResponse<PageDto<CommentDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(commentService.list(tenantId, projectId, ticketId, page, user));
+        return ApiResponse.ok(commentService.list(workspaceId, projectId, ticketId, page, user));
     }
 
     @GetMapping("/{commentId}/replies")
     ApiResponse<PageDto<CommentDto>> replies(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @PathVariable UUID commentId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(commentService.replies(tenantId, projectId, ticketId, commentId, page, user));
+        return ApiResponse.ok(commentService.replies(workspaceId, projectId, ticketId, commentId, page, user));
     }
 
     @PatchMapping("/{commentId}")
     ApiResponse<CommentDto> edit(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @PathVariable UUID commentId,
         @Valid @RequestBody UpdateCommentRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(commentService.edit(tenantId, projectId, ticketId, commentId, request, user));
+        return ApiResponse.ok(commentService.edit(workspaceId, projectId, ticketId, commentId, request, user));
     }
 
     @DeleteMapping("/{commentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @PathVariable UUID commentId,
         @RequestParam(defaultValue = "false") boolean withReplies,
         @CurrentUser User user
     ) {
-        commentService.delete(tenantId, projectId, ticketId, commentId, withReplies, user);
+        commentService.delete(workspaceId, projectId, ticketId, commentId, withReplies, user);
     }
 }

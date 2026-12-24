@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.project.services.ProjectService;
-import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.ticket.dtos.LabelDto;
 import com.docket.docket.ticket.dtos.MyTicketDto;
 import com.docket.docket.ticket.dtos.MyTicketFilter;
@@ -36,6 +35,7 @@ import com.docket.docket.ticket.repositories.TicketSearchRepository;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
+import com.docket.docket.workspace.services.WorkspaceAccess;
 
 import lombok.RequiredArgsConstructor;
 
@@ -49,29 +49,29 @@ public class TicketSearchService {
     private final TicketRepository tickets;
     private final UserRepository users;
     private final ProjectService projectService;
-    private final TenantAccess access;
+    private final WorkspaceAccess access;
 
     @Transactional(readOnly = true)
     public PageDto<TicketSummaryDto> list(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         TicketFilter filter,
         PageQuery page,
         User user
     ) {
-        projectService.requireAccess(tenantId, projectId, user);
+        projectService.requireAccess(workspaceId, projectId, user);
         return summaries(search.find(new TicketScope.InProject(projectId), filter, page.toPageable(Sort.unsorted())));
     }
 
     @Transactional(readOnly = true)
     public PageDto<TicketSummaryDto> subIssues(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         PageQuery page,
         User user
     ) {
-        projectService.requireAccess(tenantId, projectId, user);
+        projectService.requireAccess(workspaceId, projectId, user);
         if (!tickets.existsByIdAndProjectId(ticketId, projectId)) {
             throw new TicketNotFoundException();
         }
@@ -80,14 +80,14 @@ public class TicketSearchService {
 
     @Transactional(readOnly = true)
     public PageDto<TicketSectionDto> sections(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         TicketSectionType by,
         TicketFilter filter,
         PageQuery page,
         User user
     ) {
-        projectService.requireAccess(tenantId, projectId, user);
+        projectService.requireAccess(workspaceId, projectId, user);
         TicketScope scope = new TicketScope.InProject(projectId);
         return switch (by) {
             case STATUS -> everyValue(TicketStatus.values(), search.countByStatus(scope, filter));
@@ -97,10 +97,10 @@ public class TicketSearchService {
     }
 
     @Transactional(readOnly = true)
-    public PageDto<MyTicketDto> myTickets(UUID tenantId, MyTicketFilter filter, PageQuery page, User user) {
-        access.membershipOf(tenantId, user);
+    public PageDto<MyTicketDto> myTickets(UUID workspaceId, MyTicketFilter filter, PageQuery page, User user) {
+        access.membershipOf(workspaceId, user);
         Page<Ticket> found = search.find(
-            new TicketScope.AssignedInTenant(tenantId, user.getId()),
+            new TicketScope.AssignedInWorkspace(workspaceId, user.getId()),
             filter.toTicketFilter(),
             page.toPageable(Sort.unsorted())
         );

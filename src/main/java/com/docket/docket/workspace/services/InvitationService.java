@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.services;
+package com.docket.docket.workspace.services;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -9,21 +9,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.InvitationDto;
-import com.docket.docket.tenant.dtos.InviteRequest;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.entities.TenantInvitation;
-import com.docket.docket.tenant.entities.TenantMembership;
-import com.docket.docket.tenant.enums.InvitationStatus;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.enums.TenantRole;
-import com.docket.docket.tenant.exceptions.AlreadyTenantMemberException;
-import com.docket.docket.tenant.exceptions.InvalidInvitationRoleException;
-import com.docket.docket.tenant.exceptions.InvitationAlreadyPendingException;
-import com.docket.docket.tenant.exceptions.InvitationNotFoundException;
-import com.docket.docket.tenant.repositories.TenantInvitationRepository;
-import com.docket.docket.tenant.repositories.TenantMembershipRepository;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.InvitationDto;
+import com.docket.docket.workspace.dtos.InviteRequest;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.entities.WorkspaceInvitation;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
+import com.docket.docket.workspace.enums.InvitationStatus;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.enums.WorkspaceRole;
+import com.docket.docket.workspace.exceptions.AlreadyWorkspaceMemberException;
+import com.docket.docket.workspace.exceptions.InvalidInvitationRoleException;
+import com.docket.docket.workspace.exceptions.InvitationAlreadyPendingException;
+import com.docket.docket.workspace.exceptions.InvitationNotFoundException;
+import com.docket.docket.workspace.repositories.WorkspaceInvitationRepository;
+import com.docket.docket.workspace.repositories.WorkspaceMembershipRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -33,47 +33,49 @@ public class InvitationService {
 
     private static final Sort BY_CREATED_AT = Sort.by("createdAt");
 
-    private final TenantInvitationRepository invitations;
-    private final TenantMembershipRepository memberships;
-    private final TenantAccess access;
+    private final WorkspaceInvitationRepository invitations;
+    private final WorkspaceMembershipRepository memberships;
+    private final WorkspaceAccess access;
 
     @Transactional
-    public InvitationDto invite(UUID tenantId, InviteRequest request, User user) {
-        TenantMembership membership = access.require(tenantId, user, TenantPermission.INVITE_MEMBERS);
-        if (request.role() == TenantRole.OWNER) {
+    public InvitationDto invite(UUID workspaceId, InviteRequest request, User user) {
+        WorkspaceMembership membership = access.require(workspaceId, user, WorkspacePermission.INVITE_MEMBERS);
+        if (request.role() == WorkspaceRole.OWNER) {
             throw new InvalidInvitationRoleException();
         }
-        if (request.role() == TenantRole.ADMIN) {
-            membership.require(TenantPermission.INVITE_ADMINS);
+        if (request.role() == WorkspaceRole.ADMIN) {
+            membership.require(WorkspacePermission.INVITE_ADMINS);
         }
         String email = User.normalizeEmail(request.email());
         Instant now = Instant.now();
-        if (memberships.existsByTenantIdAndUserEmail(tenantId, email)) {
-            throw new AlreadyTenantMemberException();
+        if (memberships.existsByWorkspaceIdAndUserEmail(workspaceId, email)) {
+            throw new AlreadyWorkspaceMemberException();
         }
-        if (invitations.existsByTenantIdAndEmailAndStatusAndExpiresAtAfter(
-                tenantId, email, InvitationStatus.PENDING, now)) {
+        if (invitations.existsByWorkspaceIdAndEmailAndStatusAndExpiresAtAfter(
+                workspaceId, email, InvitationStatus.PENDING, now)) {
             throw new InvitationAlreadyPendingException();
         }
-        return invitations.save(TenantInvitation.of(membership.getTenant(), email, request.role(), user, now)).toDto();
+        return invitations
+            .save(WorkspaceInvitation.of(membership.getWorkspace(), email, request.role(), user, now))
+            .toDto();
     }
 
     @Transactional(readOnly = true)
-    public PageDto<InvitationDto> listForTenant(UUID tenantId, PageQuery page, User user) {
-        access.require(tenantId, user, TenantPermission.INVITE_MEMBERS);
+    public PageDto<InvitationDto> listForWorkspace(UUID workspaceId, PageQuery page, User user) {
+        access.require(workspaceId, user, WorkspacePermission.INVITE_MEMBERS);
         return PageDto.of(
-            invitations.findByTenantIdAndStatusAndExpiresAtAfter(
-                tenantId, InvitationStatus.PENDING,
+            invitations.findByWorkspaceIdAndStatusAndExpiresAtAfter(
+                workspaceId, InvitationStatus.PENDING,
                 Instant.now(),
                 page.toPageable(BY_CREATED_AT)
             )
-            .map(TenantInvitation::toDto));
+            .map(WorkspaceInvitation::toDto));
     }
 
     @Transactional
-    public void revoke(UUID tenantId, UUID invitationId, User user) {
-        access.require(tenantId, user, TenantPermission.INVITE_MEMBERS);
-        TenantInvitation invitation = invitations.findByIdAndTenantId(invitationId, tenantId)
+    public void revoke(UUID workspaceId, UUID invitationId, User user) {
+        access.require(workspaceId, user, WorkspacePermission.INVITE_MEMBERS);
+        WorkspaceInvitation invitation = invitations.findByIdAndWorkspaceId(invitationId, workspaceId)
             .filter(found -> found.isOpen(Instant.now()))
             .orElseThrow(InvitationNotFoundException::new);
         invitation.revoke();
@@ -88,15 +90,15 @@ public class InvitationService {
                 Instant.now(),
                 page.toPageable(BY_CREATED_AT)
             )
-            .map(TenantInvitation::toDto));
+            .map(WorkspaceInvitation::toDto));
     }
 
     @Transactional
-    public TenantDto accept(UUID invitationId, User user) {
-        TenantInvitation invitation = openInvitationOf(invitationId, user);
+    public WorkspaceDto accept(UUID invitationId, User user) {
+        WorkspaceInvitation invitation = openInvitationOf(invitationId, user);
         invitation.accept();
-        return memberships.save(TenantMembership.of(invitation.getTenant(), user, invitation.getRole()))
-            .toTenantDto();
+        return memberships.save(WorkspaceMembership.of(invitation.getWorkspace(), user, invitation.getRole()))
+            .toWorkspaceDto();
     }
 
     @Transactional
@@ -104,7 +106,7 @@ public class InvitationService {
         openInvitationOf(invitationId, user).decline();
     }
 
-    private TenantInvitation openInvitationOf(UUID invitationId, User user) {
+    private WorkspaceInvitation openInvitationOf(UUID invitationId, User user) {
         return invitations.pessimisticWriteLockById(invitationId)
             .filter(found -> found.getEmail().equals(user.getEmail()) && found.isOpen(Instant.now()))
             .orElseThrow(InvitationNotFoundException::new);

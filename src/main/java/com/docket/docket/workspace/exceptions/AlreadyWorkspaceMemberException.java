@@ -1,10 +1,10 @@
-package com.docket.docket.tenant.exceptions;
+package com.docket.docket.workspace.exceptions;
 
 import com.docket.docket.common.exceptions.ConflictException;
 
-public class AlreadyTenantMemberException extends ConflictException {
+public class AlreadyWorkspaceMemberException extends ConflictException {
 
-    public AlreadyTenantMemberException() {
-        super("already_tenant_member", "User is already a tenant member");
+    public AlreadyWorkspaceMemberException() {
+        super("already_workspace_member", "User is already a workspace member");
     }
 }

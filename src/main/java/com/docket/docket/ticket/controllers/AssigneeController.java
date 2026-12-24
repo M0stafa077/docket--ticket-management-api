@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/assignees")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/assignees")
 @RequiredArgsConstructor
 public class AssigneeController {
 
@@ -28,12 +28,12 @@ public class AssigneeController {
 
     @GetMapping
     ApiResponse<PageDto<UserSummaryDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @RequestParam(required = false) String q,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(assigneeService.list(tenantId, projectId, q, page, user));
+        return ApiResponse.ok(assigneeService.list(workspaceId, projectId, q, page, user));
     }
 }

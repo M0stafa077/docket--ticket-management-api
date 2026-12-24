@@ -1,38 +1,38 @@
-package com.docket.docket.tenant.enums;
+package com.docket.docket.workspace.enums;
 
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public enum TenantRole {
-    OWNER(EnumSet.allOf(TenantPermission.class)),
+public enum WorkspaceRole {
+    OWNER(EnumSet.allOf(WorkspacePermission.class)),
     ADMIN(EnumSet.of(
-        TenantPermission.RENAME_TENANT,
-        TenantPermission.INVITE_MEMBERS,
-        TenantPermission.REMOVE_MEMBERS,
-        TenantPermission.MANAGE_GROUPS,
-        TenantPermission.MANAGE_PROJECTS,
-        TenantPermission.VIEW_ALL_PROJECTS,
-        TenantPermission.DELETE_TICKETS,
-        TenantPermission.DELETE_ANY_COMMENT,
-        TenantPermission.MANAGE_LABELS
+        WorkspacePermission.RENAME_WORKSPACE,
+        WorkspacePermission.INVITE_MEMBERS,
+        WorkspacePermission.REMOVE_MEMBERS,
+        WorkspacePermission.MANAGE_GROUPS,
+        WorkspacePermission.MANAGE_PROJECTS,
+        WorkspacePermission.VIEW_ALL_PROJECTS,
+        WorkspacePermission.DELETE_TICKETS,
+        WorkspacePermission.DELETE_ANY_COMMENT,
+        WorkspacePermission.MANAGE_LABELS
     )),
-    MEMBER(EnumSet.noneOf(TenantPermission.class));
+    MEMBER(EnumSet.noneOf(WorkspacePermission.class));
 
-    private final Set<TenantPermission> permissions;
+    private final Set<WorkspacePermission> permissions;
 
-    TenantRole(Set<TenantPermission> permissions) {
+    WorkspaceRole(Set<WorkspacePermission> permissions) {
         this.permissions = permissions;
     }
 
-    public static Set<TenantRole> allWith(TenantPermission permission) {
+    public static Set<WorkspaceRole> allWith(WorkspacePermission permission) {
         return Arrays.stream(values())
             .filter(role -> role.can(permission))
             .collect(Collectors.toUnmodifiableSet());
     }
 
-    public boolean can(TenantPermission permission) {
+    public boolean can(WorkspacePermission permission) {
         return permissions.contains(permission);
     }
 }

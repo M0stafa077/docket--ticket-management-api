@@ -1,8 +1,8 @@
-package com.docket.docket.tenant.entities;
+package com.docket.docket.workspace.entities;
 
 import com.docket.docket.common.entities.BaseEntity;
-import com.docket.docket.tenant.dtos.AdminTenantDto;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.AdminWorkspaceDto;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,10 +15,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "tenants")
+@Table(name = "workspaces")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Tenant extends BaseEntity {
+public class Workspace extends BaseEntity {
 
     @Column(nullable = false)
     private String name;
@@ -27,18 +27,18 @@ public class Tenant extends BaseEntity {
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
 
-    public static Tenant of(String name, User createdBy) {
-        Tenant tenant = new Tenant();
-        tenant.name = name;
-        tenant.createdBy = createdBy;
-        return tenant;
+    public static Workspace of(String name, User createdBy) {
+        Workspace workspace = new Workspace();
+        workspace.name = name;
+        workspace.createdBy = createdBy;
+        return workspace;
     }
 
     public void rename(String name) {
         this.name = name;
     }
 
-    public AdminTenantDto toAdminDto() {
-        return new AdminTenantDto(getId(), name, getCreatedAt());
+    public AdminWorkspaceDto toAdminDto() {
+        return new AdminWorkspaceDto(getId(), name, getCreatedAt());
     }
 }

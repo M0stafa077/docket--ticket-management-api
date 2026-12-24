@@ -26,7 +26,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/members")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/members")
 @RequiredArgsConstructor
 public class ProjectMemberController {
 
@@ -34,32 +34,32 @@ public class ProjectMemberController {
 
     @GetMapping
     ApiResponse<PageDto<ProjectMemberDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectMemberService.listMembers(tenantId, projectId, page, user));
+        return ApiResponse.ok(projectMemberService.listMembers(workspaceId, projectId, page, user));
     }
 
     @PostMapping
     ApiResponse<AddedDto> add(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid @RequestBody UserIdsRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectMemberService.addMembers(tenantId, projectId, request.userIds(), user));
+        return ApiResponse.ok(projectMemberService.addMembers(workspaceId, projectId, request.userIds(), user));
     }
 
     @DeleteMapping("/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID userId,
         @CurrentUser User user
     ) {
-        projectMemberService.removeMember(tenantId, projectId, userId, user);
+        projectMemberService.removeMember(workspaceId, projectId, userId, user);
     }
 }

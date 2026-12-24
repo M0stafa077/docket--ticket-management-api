@@ -16,7 +16,7 @@ import com.docket.docket.user.entities.User;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/tickets")
+@RequestMapping("/workspaces/{workspaceId}/tickets")
 @RequiredArgsConstructor
 public class TicketKeyController {
 
@@ -24,10 +24,10 @@ public class TicketKeyController {
 
     @GetMapping("/by-key/{ticketKey}")
     ApiResponse<TicketDto> getByKey(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable String ticketKey,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.getByKey(tenantId, ticketKey, user));
+        return ApiResponse.ok(ticketService.getByKey(workspaceId, ticketKey, user));
     }
 }

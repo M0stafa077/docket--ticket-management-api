@@ -23,12 +23,12 @@ import com.docket.docket.project.entities.ProjectMember;
 import com.docket.docket.project.events.ProjectMembersAddedEvent;
 import com.docket.docket.project.repositories.ProjectGroupRepository;
 import com.docket.docket.project.repositories.ProjectMemberRepository;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.events.AccessReducedEvent;
-import com.docket.docket.tenant.services.TenantAccess;
-import com.docket.docket.tenant.services.TenantLock;
-import com.docket.docket.tenant.services.TenantMemberService;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.events.AccessReducedEvent;
+import com.docket.docket.workspace.services.WorkspaceAccess;
+import com.docket.docket.workspace.services.WorkspaceLock;
+import com.docket.docket.workspace.services.WorkspaceMemberService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -43,14 +43,14 @@ public class ProjectMemberService {
     private final ProjectMemberRepository projectMembers;
     private final ProjectGroupRepository projectGroups;
     private final GroupService groupService;
-    private final TenantAccess access;
-    private final TenantLock tenantLock;
-    private final TenantMemberService tenantMembers;
+    private final WorkspaceAccess access;
+    private final WorkspaceLock workspaceLock;
+    private final WorkspaceMemberService workspaceMembers;
     private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
-    public PageDto<ProjectMemberDto> listMembers(UUID tenantId, UUID projectId, PageQuery page, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    public PageDto<ProjectMemberDto> listMembers(UUID workspaceId, UUID projectId, PageQuery page, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         Page<User> members = projectMembers.findEffectiveMembers(projectId, page.toPageable(BY_EMAIL));
         List<UUID> ids = members.map(User::getId).getContent();
         Set<UUID> direct = ids.isEmpty() ? Set.of() : projectMembers.findDirectUserIds(projectId, ids);
@@ -64,11 +64,11 @@ public class ProjectMemberService {
     }
 
     @Transactional
-    public AddedDto addMembers(UUID tenantId, UUID projectId, List<UUID> userIds, User user) {
-        tenantLock.pessimisticRead(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        Project project = projectService.lockInTenant(tenantId, projectId);
-        List<User> users = tenantMembers.requireMembers(tenantId, userIds);
+    public AddedDto addMembers(UUID workspaceId, UUID projectId, List<UUID> userIds, User user) {
+        workspaceLock.pessimisticRead(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        Project project = projectService.lockInWorkspace(workspaceId, projectId);
+        List<User> users = workspaceMembers.requireMembers(workspaceId, userIds);
         Set<UUID> existing = projectMembers.findDirectUserIds(projectId, userIds);
         List<ProjectMember> added = users.stream()
             .filter(member -> !existing.contains(member.getId()))
@@ -78,7 +78,7 @@ public class ProjectMemberService {
         if (!added.isEmpty()) {
             events.publishEvent(
                 new ProjectMembersAddedEvent(
-                    tenantId,
+                    workspaceId,
                     projectId,
                     user.getId(),
                     added.stream().map(member -> member.getUser().getId()).toList()
@@ -89,37 +89,37 @@ public class ProjectMemberService {
     }
 
     @Transactional
-    public void removeMember(UUID tenantId, UUID projectId, UUID userId, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        projectService.findInTenant(tenantId, projectId);
+    public void removeMember(UUID workspaceId, UUID projectId, UUID userId, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        projectService.findInWorkspace(workspaceId, projectId);
         projectMembers.deleteByProjectIdAndUserId(projectId, userId);
-        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
+        events.publishEvent(new AccessReducedEvent(workspaceId, user.getId()));
     }
 
     @Transactional(readOnly = true)
-    public PageDto<GroupDto> listGroups(UUID tenantId, UUID projectId, PageQuery page, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    public PageDto<GroupDto> listGroups(UUID workspaceId, UUID projectId, PageQuery page, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         return PageDto.of(projectGroups.findByProjectId(projectId, page.toPageable(BY_GROUP_NAME))
             .map(link -> link.getGroup().toDto()));
     }
 
     @Transactional
-    public void linkGroup(UUID tenantId, UUID projectId, UUID groupId, User user) {
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        Project project = projectService.lockInTenant(tenantId, projectId);
-        Group group = groupService.findInTenant(tenantId, groupId);
+    public void linkGroup(UUID workspaceId, UUID projectId, UUID groupId, User user) {
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        Project project = projectService.lockInWorkspace(workspaceId, projectId);
+        Group group = groupService.findInWorkspace(workspaceId, groupId);
         if (!projectGroups.existsByProjectIdAndGroupId(projectId, groupId)) {
             projectGroups.save(ProjectGroup.of(project, group, user));
         }
     }
 
     @Transactional
-    public void unlinkGroup(UUID tenantId, UUID projectId, UUID groupId, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        projectService.findInTenant(tenantId, projectId);
+    public void unlinkGroup(UUID workspaceId, UUID projectId, UUID groupId, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        projectService.findInWorkspace(workspaceId, projectId);
         projectGroups.deleteByProjectIdAndGroupId(projectId, groupId);
-        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
+        events.publishEvent(new AccessReducedEvent(workspaceId, user.getId()));
     }
 }

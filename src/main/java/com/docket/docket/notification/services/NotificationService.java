@@ -14,9 +14,9 @@ import com.docket.docket.notification.dtos.UnreadCountDto;
 import com.docket.docket.notification.entities.Notification;
 import com.docket.docket.notification.exceptions.NotificationNotFoundException;
 import com.docket.docket.notification.repositories.NotificationRepository;
-import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.ticket.repositories.AssigneeRepository;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.services.WorkspaceAccess;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,13 +27,13 @@ public class NotificationService {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt");
 
     private final NotificationRepository notifications;
-    private final TenantAccess access;
+    private final WorkspaceAccess access;
 
     @Transactional(readOnly = true)
-    public PageDto<NotificationDto> list(UUID tenantId, boolean unreadOnly, PageQuery page, User user) {
-        access.membershipOf(tenantId, user);
+    public PageDto<NotificationDto> list(UUID workspaceId, boolean unreadOnly, PageQuery page, User user) {
+        access.membershipOf(workspaceId, user);
         return PageDto.of(notifications.findVisible(
-            tenantId,
+            workspaceId,
             user.getId(),
             unreadOnly,
             AssigneeRepository.ALL_PROJECTS_ROLES,
@@ -42,25 +42,25 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public UnreadCountDto unreadCount(UUID tenantId, User user) {
-        access.membershipOf(tenantId, user);
+    public UnreadCountDto unreadCount(UUID workspaceId, User user) {
+        access.membershipOf(workspaceId, user);
         return new UnreadCountDto(
-            notifications.countVisibleUnread(tenantId, user.getId(), AssigneeRepository.ALL_PROJECTS_ROLES));
+            notifications.countVisibleUnread(workspaceId, user.getId(), AssigneeRepository.ALL_PROJECTS_ROLES));
     }
 
     @Transactional
-    public void markRead(UUID tenantId, UUID notificationId, User user) {
-        access.membershipOf(tenantId, user);
+    public void markRead(UUID workspaceId, UUID notificationId, User user) {
+        access.membershipOf(workspaceId, user);
         if (!notifications.isVisible(
-                notificationId, tenantId, user.getId(), AssigneeRepository.ALL_PROJECTS_ROLES)) {
+                notificationId, workspaceId, user.getId(), AssigneeRepository.ALL_PROJECTS_ROLES)) {
             throw new NotificationNotFoundException();
         }
         notifications.markRead(notificationId, Instant.now());
     }
 
     @Transactional
-    public void markAllRead(UUID tenantId, User user) {
-        access.membershipOf(tenantId, user);
-        notifications.markAllRead(tenantId, user.getId(), Instant.now());
+    public void markAllRead(UUID workspaceId, User user) {
+        access.membershipOf(workspaceId, user);
+        notifications.markAllRead(workspaceId, user.getId(), Instant.now());
     }
 }

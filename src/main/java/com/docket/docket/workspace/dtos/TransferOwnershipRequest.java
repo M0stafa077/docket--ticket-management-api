@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.dtos;
+package com.docket.docket.workspace.dtos;
 
 import java.util.UUID;
 

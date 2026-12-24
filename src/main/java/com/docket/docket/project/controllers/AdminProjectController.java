@@ -19,14 +19,14 @@ import lombok.RequiredArgsConstructor;
 
 @AdminOnly
 @RestController
-@RequestMapping("/admin/tenants/{tenantId}/projects")
+@RequestMapping("/admin/workspaces/{workspaceId}/projects")
 @RequiredArgsConstructor
 public class AdminProjectController {
 
     private final ProjectService projectService;
 
     @GetMapping
-    ApiResponse<PageDto<ProjectDto>> list(@PathVariable UUID tenantId, @Valid PageQuery page) {
-        return ApiResponse.ok(projectService.listForAdmin(tenantId, page));
+    ApiResponse<PageDto<ProjectDto>> list(@PathVariable UUID workspaceId, @Valid PageQuery page) {
+        return ApiResponse.ok(projectService.listForAdmin(workspaceId, page));
     }
 }

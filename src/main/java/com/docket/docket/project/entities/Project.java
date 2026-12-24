@@ -6,8 +6,8 @@ import org.hibernate.annotations.OnDeleteAction;
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.project.dtos.ProjectDto;
 import com.docket.docket.project.services.ProjectKeys;
-import com.docket.docket.tenant.entities.Tenant;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.entities.Workspace;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -24,7 +24,7 @@ import lombok.NoArgsConstructor;
 @Table(
     name = "projects",
     uniqueConstraints = @UniqueConstraint(
-        columnNames = { "tenant_id", "slug" }
+        columnNames = { "workspace_id", "slug" }
     )
 )
 @Getter
@@ -32,9 +32,9 @@ import lombok.NoArgsConstructor;
 public class Project extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tenant_id", nullable = false)
+    @JoinColumn(name = "workspace_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
-    private Tenant tenant;
+    private Workspace workspace;
 
     @Column(nullable = false)
     private String name;
@@ -49,9 +49,9 @@ public class Project extends BaseEntity {
     @JoinColumn(name = "created_by")
     private User createdBy;
 
-    public static Project of(Tenant tenant, String name, String slug, String key, User createdBy) {
+    public static Project of(Workspace workspace, String name, String slug, String key, User createdBy) {
         Project project = new Project();
-        project.tenant = tenant;
+        project.workspace = workspace;
         project.name = name;
         project.slug = slug;
         project.key = key;
@@ -69,6 +69,6 @@ public class Project extends BaseEntity {
     }
 
     public ProjectDto toDto() {
-        return new ProjectDto(getId(), tenant.getId(), name, slug, key);
+        return new ProjectDto(getId(), workspace.getId(), name, slug, key);
     }
 }

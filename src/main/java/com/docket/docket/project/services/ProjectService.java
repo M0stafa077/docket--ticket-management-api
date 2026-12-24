@@ -27,12 +27,12 @@ import com.docket.docket.project.exceptions.ProjectSlugTakenException;
 import com.docket.docket.project.exceptions.SlugRequiredException;
 import com.docket.docket.project.repositories.ProjectMemberRepository;
 import com.docket.docket.project.repositories.ProjectRepository;
-import com.docket.docket.tenant.entities.TenantMembership;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.services.TenantAccess;
-import com.docket.docket.tenant.services.TenantLock;
-import com.docket.docket.tenant.services.TenantService;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.services.WorkspaceAccess;
+import com.docket.docket.workspace.services.WorkspaceLock;
+import com.docket.docket.workspace.services.WorkspaceService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,58 +46,58 @@ public class ProjectService {
 
     private final ProjectRepository projects;
     private final ProjectMemberRepository projectMembers;
-    private final TenantAccess access;
-    private final TenantLock tenantLock;
-    private final TenantService tenantService;
+    private final WorkspaceAccess access;
+    private final WorkspaceLock workspaceLock;
+    private final WorkspaceService workspaceService;
 
     @Transactional
-    public ProjectDto create(UUID tenantId, ProjectRequest request, User user) {
-        TenantMembership membership = access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
+    public ProjectDto create(UUID workspaceId, ProjectRequest request, User user) {
+        WorkspaceMembership membership = access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
         String slug = request.slug() != null ? request.slug() : derivedSlug(request.name());
         String key = request.normalizedKey();
         if (key == null) {
-            key = availableKey(tenantId, request.name());
-        } else if (projects.isKeyTaken(tenantId, key)) {
+            key = availableKey(workspaceId, request.name());
+        } else if (projects.isKeyTaken(workspaceId, key)) {
             throw new ProjectKeyTakenException();
         }
-        Project project = saveUnique(Project.of(membership.getTenant(), request.name(), slug, key, user));
-        insertCurrentKey(tenantId, key, project.getId());
+        Project project = saveUnique(Project.of(membership.getWorkspace(), request.name(), slug, key, user));
+        insertCurrentKey(workspaceId, key, project.getId());
         projectMembers.save(ProjectMember.of(project, user, user));
         return project.toDto();
     }
 
     @Transactional(readOnly = true)
-    public ProjectKeyDto suggestKey(UUID tenantId, String name, User user) {
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        return new ProjectKeyDto(availableKey(tenantId, name));
+    public ProjectKeyDto suggestKey(UUID workspaceId, String name, User user) {
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        return new ProjectKeyDto(availableKey(workspaceId, name));
     }
 
     @Transactional(readOnly = true)
-    public PageDto<ProjectDto> list(UUID tenantId, PageQuery page, User user) {
-        TenantMembership membership = access.membershipOf(tenantId, user);
+    public PageDto<ProjectDto> list(UUID workspaceId, PageQuery page, User user) {
+        WorkspaceMembership membership = access.membershipOf(workspaceId, user);
         Pageable pageable = page.toPageable(BY_NAME);
-        Page<Project> found = membership.getRole().can(TenantPermission.VIEW_ALL_PROJECTS)
-            ? projects.findByTenantId(tenantId, pageable)
-            : projects.findVisibleTo(tenantId, user.getId(), pageable);
+        Page<Project> found = membership.getRole().can(WorkspacePermission.VIEW_ALL_PROJECTS)
+            ? projects.findByWorkspaceId(workspaceId, pageable)
+            : projects.findVisibleTo(workspaceId, user.getId(), pageable);
         return PageDto.of(found.map(Project::toDto));
     }
 
     @Transactional(readOnly = true)
-    public PageDto<ProjectDto> listForAdmin(UUID tenantId, PageQuery page) {
-        tenantService.requireExists(tenantId);
-        return PageDto.of(projects.findByTenantId(tenantId, page.toPageable(BY_NAME)).map(Project::toDto));
+    public PageDto<ProjectDto> listForAdmin(UUID workspaceId, PageQuery page) {
+        workspaceService.requireExists(workspaceId);
+        return PageDto.of(projects.findByWorkspaceId(workspaceId, page.toPageable(BY_NAME)).map(Project::toDto));
     }
 
     @Transactional(readOnly = true)
-    public ProjectDto get(UUID tenantId, UUID projectId, User user) {
-        requireAccess(tenantId, projectId, user);
-        return findInTenant(tenantId, projectId).toDto();
+    public ProjectDto get(UUID workspaceId, UUID projectId, User user) {
+        requireAccess(workspaceId, projectId, user);
+        return findInWorkspace(workspaceId, projectId).toDto();
     }
 
     @Transactional
-    public ProjectDto update(UUID tenantId, UUID projectId, ProjectRequest request, User user) {
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        Project project = lockInTenant(tenantId, projectId);
+    public ProjectDto update(UUID workspaceId, UUID projectId, ProjectRequest request, User user) {
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        Project project = lockInWorkspace(workspaceId, projectId);
         String slug = request.slug() != null ? request.slug() : project.getSlug();
         project.update(request.name(), slug);
         saveUnique(project);
@@ -110,73 +110,74 @@ public class ProjectService {
     }
 
     @Transactional
-    public void delete(UUID tenantId, UUID projectId, User user) {
-        tenantLock.pessimisticRead(tenantId);
-        access.require(tenantId, user, TenantPermission.MANAGE_PROJECTS);
-        projects.delete(findInTenant(tenantId, projectId));
+    public void delete(UUID workspaceId, UUID projectId, User user) {
+        workspaceLock.pessimisticRead(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.MANAGE_PROJECTS);
+        projects.delete(findInWorkspace(workspaceId, projectId));
         UUID userId = user.getId();
         AfterCommit.run(() -> log.info(
-            "Project deleted: userId={} tenantId={} projectId={}", userId, tenantId, projectId));
+            "Project deleted: userId={} workspaceId={} projectId={}", userId, workspaceId, projectId));
     }
 
     @Transactional(readOnly = true)
-    public void requireAccess(UUID tenantId, UUID projectId, User user) {
-        if (!hasAccess(tenantId, projectId, user)) {
+    public void requireAccess(UUID workspaceId, UUID projectId, User user) {
+        if (!hasAccess(workspaceId, projectId, user)) {
             throw new ProjectNotFoundException();
         }
     }
 
     @Transactional(readOnly = true)
-    public boolean hasAccess(UUID tenantId, UUID projectId, User user) {
-        TenantMembership membership = access.membershipOf(tenantId, user);
-        return membership.getRole().can(TenantPermission.VIEW_ALL_PROJECTS)
-            ? projects.existsByIdAndTenantId(projectId, tenantId)
-            : projects.hasAccess(tenantId, projectId, user.getId());
+    public boolean hasAccess(UUID workspaceId, UUID projectId, User user) {
+        WorkspaceMembership membership = access.membershipOf(workspaceId, user);
+        return membership.getRole().can(WorkspacePermission.VIEW_ALL_PROJECTS)
+            ? projects.existsByIdAndWorkspaceId(projectId, workspaceId)
+            : projects.hasAccess(workspaceId, projectId, user.getId());
     }
 
     @Transactional(readOnly = true)
-    public Optional<UUID> findIdByKey(UUID tenantId, String key) {
-        return projects.findIdByKey(tenantId, key);
+    public Optional<UUID> findIdByKey(UUID workspaceId, String key) {
+        return projects.findIdByKey(workspaceId, key);
     }
 
     @Transactional
-    public int takeTicketNumber(UUID tenantId, UUID projectId) {
-        return projects.incrementTicketCounter(tenantId, projectId).orElseThrow(ProjectNotFoundException::new);
+    public int takeTicketNumber(UUID workspaceId, UUID projectId) {
+        return projects.incrementTicketCounter(workspaceId, projectId).orElseThrow(ProjectNotFoundException::new);
     }
 
     @Transactional(readOnly = true)
-    public Project findInTenant(UUID tenantId, UUID projectId) {
-        return projects.findByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+    public Project findInWorkspace(UUID workspaceId, UUID projectId) {
+        return projects.findByIdAndWorkspaceId(projectId, workspaceId).orElseThrow(ProjectNotFoundException::new);
     }
 
     @Transactional
-    public Project lockInTenant(UUID tenantId, UUID projectId) {
-        return projects.pessimisticWriteLockByIdAndTenantId(projectId, tenantId).orElseThrow(ProjectNotFoundException::new);
+    public Project lockInWorkspace(UUID workspaceId, UUID projectId) {
+        return projects.pessimisticWriteLockByIdAndWorkspaceId(projectId, workspaceId)
+            .orElseThrow(ProjectNotFoundException::new);
     }
 
-    private String availableKey(UUID tenantId, String name) {
+    private String availableKey(UUID workspaceId, String name) {
         String base = ProjectKeys.fromName(name);
         if (base.isEmpty()) {
             throw new ProjectKeyRequiredException();
         }
-        return ProjectKeys.firstFree(base, candidate -> projects.isKeyTaken(tenantId, candidate));
+        return ProjectKeys.firstFree(base, candidate -> projects.isKeyTaken(workspaceId, candidate));
     }
 
     private void changeKey(Project project, String key) {
-        UUID tenantId = project.getTenant().getId();
-        if (projects.isKeyTakenByOtherProject(tenantId, key, project.getId())) {
+        UUID workspaceId = project.getWorkspace().getId();
+        if (projects.isKeyTakenByOtherProject(workspaceId, key, project.getId())) {
             throw new ProjectKeyTakenException();
         }
         projects.clearCurrentKey(project.getId());
         if (projects.restoreOldKey(project.getId(), key) == 0) {
-            insertCurrentKey(tenantId, key, project.getId());
+            insertCurrentKey(workspaceId, key, project.getId());
         }
         project.changeKey(key);
     }
 
-    private void insertCurrentKey(UUID tenantId, String key, UUID projectId) {
+    private void insertCurrentKey(UUID workspaceId, String key, UUID projectId) {
         try {
-            projects.insertCurrentKey(tenantId, key, projectId);
+            projects.insertCurrentKey(workspaceId, key, projectId);
         } catch (DataIntegrityViolationException e) {
             throw new ProjectKeyTakenException();
         }

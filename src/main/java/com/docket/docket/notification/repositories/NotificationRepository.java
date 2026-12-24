@@ -12,8 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.docket.docket.notification.entities.Notification;
-import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.ticket.repositories.AssigneeRepository;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
@@ -26,7 +26,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
         + " left join fetch n.project left join fetch n.ticket t left join fetch t.project left join n.comment c"
         + SUBJECT_PROJECT;
 
-    String VISIBLE = " u.id = :userId and p.tenant.id = :tenantId"
+    String VISIBLE = " u.id = :userId and p.workspace.id = :workspaceId"
         + " and (n.comment is null or c.deleted = false) and " + AssigneeRepository.CAN_BE_ASSIGNED;
 
     String MATCHES_UNREAD_FILTER = " and (:unreadOnly = false or n.readAt is null)";
@@ -36,26 +36,26 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
         countQuery = "select count(n)" + JOINS + " where" + VISIBLE + MATCHES_UNREAD_FILTER
     )
     Page<Notification> findVisible(
-        @Param("tenantId") UUID tenantId,
+        @Param("workspaceId") UUID workspaceId,
         @Param("userId") UUID userId,
         @Param("unreadOnly") boolean unreadOnly,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles,
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles,
         Pageable pageable
     );
 
     @Query("select count(n)" + JOINS + " where n.readAt is null and" + VISIBLE)
     long countVisibleUnread(
-        @Param("tenantId") UUID tenantId,
+        @Param("workspaceId") UUID workspaceId,
         @Param("userId") UUID userId,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles
     );
 
     @Query("select count(n) > 0" + JOINS + " where n.id = :id and" + VISIBLE)
     boolean isVisible(
         @Param("id") UUID id,
-        @Param("tenantId") UUID tenantId,
+        @Param("workspaceId") UUID workspaceId,
         @Param("userId") UUID userId,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles
     );
 
     @Modifying
@@ -65,7 +65,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     @Modifying
     @Query("update Notification n set n.readAt = :now, n.updatedAt = :now"
         + " where n.recipient.id = :userId and n.readAt is null"
-        + " and (n.project.id in (select p.id from Project p where p.tenant.id = :tenantId)"
-        + " or n.ticket.id in (select t.id from Ticket t where t.project.tenant.id = :tenantId))")
-    int markAllRead(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId, @Param("now") Instant now);
+        + " and (n.project.id in (select p.id from Project p where p.workspace.id = :workspaceId)"
+        + " or n.ticket.id in (select t.id from Ticket t where t.project.workspace.id = :workspaceId))")
+    int markAllRead(@Param("workspaceId") UUID workspaceId, @Param("userId") UUID userId, @Param("now") Instant now);
 }

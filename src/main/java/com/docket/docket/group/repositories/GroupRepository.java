@@ -16,11 +16,14 @@ import jakarta.persistence.LockModeType;
 
 public interface GroupRepository extends JpaRepository<Group, UUID> {
 
-    Page<Group> findByTenantId(UUID tenantId, Pageable pageable);
+    Page<Group> findByWorkspaceId(UUID workspaceId, Pageable pageable);
 
-    Optional<Group> findByIdAndTenantId(UUID id, UUID tenantId);
+    Optional<Group> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select g from Group g where g.id = :id and g.tenant.id = :tenantId")
-    Optional<Group> pessimisticWriteLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+    @Query("select g from Group g where g.id = :id and g.workspace.id = :workspaceId")
+    Optional<Group> pessimisticWriteLockByIdAndWorkspaceId(
+        @Param("id") UUID id,
+        @Param("workspaceId") UUID workspaceId
+    );
 }

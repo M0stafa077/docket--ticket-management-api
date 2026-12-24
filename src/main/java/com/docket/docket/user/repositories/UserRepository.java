@@ -17,12 +17,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("""
         select u from User u
         left join fetch u.memberships m
-        left join fetch m.tenant
+        left join fetch m.workspace
         where u.email = :email
         """)
-    Optional<User> findByEmailWithTenants(@Param("email") String email);
+    Optional<User> findByEmailWithWorkspaces(@Param("email") String email);
 
     @Modifying
-    @Query("update User u set u.pinnedTenant = null where u.id = :userId and u.pinnedTenant.id = :tenantId")
-    int clearPinnedTenant(@Param("userId") UUID userId, @Param("tenantId") UUID tenantId);
+    @Query("update User u set u.pinnedWorkspace = null where u.id = :userId and u.pinnedWorkspace.id = :workspaceId")
+    int clearPinnedWorkspace(@Param("userId") UUID userId, @Param("workspaceId") UUID workspaceId);
 }

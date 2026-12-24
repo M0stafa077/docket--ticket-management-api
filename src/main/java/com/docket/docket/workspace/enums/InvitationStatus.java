@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.enums;
+package com.docket.docket.workspace.enums;
 
 public enum InvitationStatus {
     PENDING,

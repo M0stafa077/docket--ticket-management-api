@@ -28,7 +28,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects")
+@RequestMapping("/workspaces/{workspaceId}/projects")
 @RequiredArgsConstructor
 public class ProjectController {
 
@@ -37,53 +37,53 @@ public class ProjectController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<ProjectDto> create(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @Valid @RequestBody ProjectRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectService.create(tenantId, request, user));
+        return ApiResponse.ok(projectService.create(workspaceId, request, user));
     }
 
     @GetMapping
     ApiResponse<PageDto<ProjectDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectService.list(tenantId, page, user));
+        return ApiResponse.ok(projectService.list(workspaceId, page, user));
     }
 
     @GetMapping("/key-suggestion")
     ApiResponse<ProjectKeyDto> suggestKey(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @RequestParam String name,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectService.suggestKey(tenantId, name, user));
+        return ApiResponse.ok(projectService.suggestKey(workspaceId, name, user));
     }
 
     @GetMapping("/{projectId}")
     ApiResponse<ProjectDto> get(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectService.get(tenantId, projectId, user));
+        return ApiResponse.ok(projectService.get(workspaceId, projectId, user));
     }
 
     @PatchMapping("/{projectId}")
     ApiResponse<ProjectDto> update(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid @RequestBody ProjectRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectService.update(tenantId, projectId, request, user));
+        return ApiResponse.ok(projectService.update(workspaceId, projectId, request, user));
     }
 
     @DeleteMapping("/{projectId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID tenantId, @PathVariable UUID projectId, @CurrentUser User user) {
-        projectService.delete(tenantId, projectId, user);
+    void delete(@PathVariable UUID workspaceId, @PathVariable UUID projectId, @CurrentUser User user) {
+        projectService.delete(workspaceId, projectId, user);
     }
 }

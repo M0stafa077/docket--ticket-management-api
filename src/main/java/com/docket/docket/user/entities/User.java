@@ -8,11 +8,11 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
-import com.docket.docket.tenant.entities.Tenant;
-import com.docket.docket.tenant.entities.TenantMembership;
 import com.docket.docket.user.dtos.UserDto;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.enums.SystemRole;
+import com.docket.docket.workspace.entities.Workspace;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,12 +46,12 @@ public class User extends BaseEntity {
     private SystemRole systemRole;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "pinned_tenant_id")
+    @JoinColumn(name = "pinned_workspace_id")
     @OnDelete(action = OnDeleteAction.SET_NULL)
-    private Tenant pinnedTenant;
+    private Workspace pinnedWorkspace;
 
     @OneToMany(mappedBy = "user")
-    private Set<TenantMembership> memberships = new HashSet<>();
+    private Set<WorkspaceMembership> memberships = new HashSet<>();
 
     public static User register(String firstName, String lastName, String email, String passwordHash) {
         User user = new User();

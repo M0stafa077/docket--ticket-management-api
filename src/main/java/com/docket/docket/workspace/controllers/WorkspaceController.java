@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.controllers;
+package com.docket.docket.workspace.controllers;
 
 import java.util.UUID;
 
@@ -17,44 +17,44 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.dtos.TenantRequest;
-import com.docket.docket.tenant.services.TenantService;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceRequest;
+import com.docket.docket.workspace.services.WorkspaceService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants")
+@RequestMapping("/workspaces")
 @RequiredArgsConstructor
-public class TenantController {
+public class WorkspaceController {
 
-    private final TenantService tenantService;
+    private final WorkspaceService workspaceService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ApiResponse<TenantDto> create(
-        @Valid @RequestBody TenantRequest request,
+    ApiResponse<WorkspaceDto> create(
+        @Valid @RequestBody WorkspaceRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(tenantService.create(request.name(), user));
+        return ApiResponse.ok(workspaceService.create(request.name(), user));
     }
 
     @GetMapping
-    ApiResponse<PageDto<TenantDto>> list(@Valid PageQuery page, @CurrentUser User user) {
-        return ApiResponse.ok(tenantService.list(user, page));
+    ApiResponse<PageDto<WorkspaceDto>> list(@Valid PageQuery page, @CurrentUser User user) {
+        return ApiResponse.ok(workspaceService.list(user, page));
     }
 
     @PatchMapping("/{id}")
-    ApiResponse<TenantDto> rename(@PathVariable UUID id, @Valid @RequestBody TenantRequest request,
+    ApiResponse<WorkspaceDto> rename(@PathVariable UUID id, @Valid @RequestBody WorkspaceRequest request,
             @CurrentUser User user) {
-        return ApiResponse.ok(tenantService.rename(id, request.name(), user));
+        return ApiResponse.ok(workspaceService.rename(id, request.name(), user));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id, @CurrentUser User user) {
-        tenantService.delete(id, user);
+        workspaceService.delete(id, user);
     }
 }

@@ -23,48 +23,59 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             where pg.project = p and gm.group = pg.group and gm.user = u))
         """;
 
-    Page<Project> findByTenantId(UUID tenantId, Pageable pageable);
+    Page<Project> findByWorkspaceId(UUID workspaceId, Pageable pageable);
 
-    Optional<Project> findByIdAndTenantId(UUID id, UUID tenantId);
+    Optional<Project> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
-    boolean existsByIdAndTenantId(UUID id, UUID tenantId);
+    boolean existsByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from Project p where p.id = :id and p.tenant.id = :tenantId")
-    Optional<Project> pessimisticWriteLockByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
+    @Query("select p from Project p where p.id = :id and p.workspace.id = :workspaceId")
+    Optional<Project> pessimisticWriteLockByIdAndWorkspaceId(
+        @Param("id") UUID id,
+        @Param("workspaceId") UUID workspaceId
+    );
 
     @Query(
-        value = "select p from Project p join User u on u.id = :userId where p.tenant.id = :tenantId and "
-            + HAS_ACCESS,
-        countQuery = "select count(p) from Project p join User u on u.id = :userId where p.tenant.id = :tenantId and "
-            + HAS_ACCESS
+        value = "select p from Project p join User u on u.id = :userId"
+            + " where p.workspace.id = :workspaceId and " + HAS_ACCESS,
+        countQuery = "select count(p) from Project p join User u on u.id = :userId"
+            + " where p.workspace.id = :workspaceId and " + HAS_ACCESS
     )
-    Page<Project> findVisibleTo(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId, Pageable pageable);
+    Page<Project> findVisibleTo(
+        @Param("workspaceId") UUID workspaceId,
+        @Param("userId") UUID userId,
+        Pageable pageable
+    );
 
     @Query(nativeQuery = true,
-        value = "select exists (select 1 from project_keys where tenant_id = :tenantId and key = :key)")
-    boolean isKeyTaken(@Param("tenantId") UUID tenantId, @Param("key") String key);
+        value = "select exists (select 1 from project_keys where workspace_id = :workspaceId and key = :key)")
+    boolean isKeyTaken(@Param("workspaceId") UUID workspaceId, @Param("key") String key);
 
     @Query(nativeQuery = true, value = """
         select exists (select 1 from project_keys
-            where tenant_id = :tenantId and key = :key and project_id <> :projectId)
+            where workspace_id = :workspaceId and key = :key and project_id <> :projectId)
         """)
     boolean isKeyTakenByOtherProject(
-        @Param("tenantId") UUID tenantId,
+        @Param("workspaceId") UUID workspaceId,
         @Param("key") String key,
         @Param("projectId") UUID projectId
     );
 
     @Query(nativeQuery = true,
-        value = "select project_id from project_keys where tenant_id = :tenantId and key = :key")
-    Optional<UUID> findIdByKey(@Param("tenantId") UUID tenantId, @Param("key") String key);
+        value = "select project_id from project_keys where workspace_id = :workspaceId and key = :key")
+    Optional<UUID> findIdByKey(@Param("workspaceId") UUID workspaceId, @Param("key") String key);
 
     @Modifying
     @Query(nativeQuery = true, value = """
-        insert into project_keys (tenant_id, key, project_id, is_current)
-        values (:tenantId, :key, :projectId, true)
+        insert into project_keys (workspace_id, key, project_id, is_current)
+        values (:workspaceId, :key, :projectId, true)
         """)
-    void insertCurrentKey(@Param("tenantId") UUID tenantId, @Param("key") String key, @Param("projectId") UUID projectId);
+    void insertCurrentKey(
+        @Param("workspaceId") UUID workspaceId,
+        @Param("key") String key,
+        @Param("projectId") UUID projectId
+    );
 
     @Modifying
     @Query(nativeQuery = true,
@@ -78,15 +89,18 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 
     @Query(nativeQuery = true, value = """
         update projects set ticket_counter = ticket_counter + 1
-        where id = :projectId and tenant_id = :tenantId
+        where id = :projectId and workspace_id = :workspaceId
         returning ticket_counter
         """)
-    Optional<Integer> incrementTicketCounter(@Param("tenantId") UUID tenantId, @Param("projectId") UUID projectId);
+    Optional<Integer> incrementTicketCounter(
+        @Param("workspaceId") UUID workspaceId,
+        @Param("projectId") UUID projectId
+    );
 
     @Query("select count(p) > 0 from Project p join User u on u.id = :userId"
-        + " where p.id = :projectId and p.tenant.id = :tenantId and " + HAS_ACCESS)
+        + " where p.id = :projectId and p.workspace.id = :workspaceId and " + HAS_ACCESS)
     boolean hasAccess(
-        @Param("tenantId") UUID tenantId,
+        @Param("workspaceId") UUID workspaceId,
         @Param("projectId") UUID projectId,
         @Param("userId") UUID userId
     );

@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.exceptions;
+package com.docket.docket.workspace.exceptions;
 
 import com.docket.docket.common.exceptions.BusinessRuleException;
 

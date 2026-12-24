@@ -28,7 +28,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/labels")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/labels")
 @RequiredArgsConstructor
 public class LabelController {
 
@@ -36,54 +36,54 @@ public class LabelController {
 
     @GetMapping
     ApiResponse<PageDto<LabelDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(labelService.list(tenantId, projectId, page, user));
+        return ApiResponse.ok(labelService.list(workspaceId, projectId, page, user));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<LabelDto> create(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid @RequestBody LabelRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(labelService.create(tenantId, projectId, request.name(), user));
+        return ApiResponse.ok(labelService.create(workspaceId, projectId, request.name(), user));
     }
 
     @PatchMapping("/{labelId}")
     ApiResponse<LabelDto> rename(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID labelId,
         @Valid @RequestBody LabelRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(labelService.rename(tenantId, projectId, labelId, request.name(), user));
+        return ApiResponse.ok(labelService.rename(workspaceId, projectId, labelId, request.name(), user));
     }
 
     @DeleteMapping("/{labelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID labelId,
         @CurrentUser User user
     ) {
-        labelService.delete(tenantId, projectId, labelId, user);
+        labelService.delete(workspaceId, projectId, labelId, user);
     }
 
     @PostMapping("/import")
     ApiResponse<AddedDto> importFrom(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid @RequestBody ImportLabelsRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(labelService.importFrom(tenantId, projectId, request.sourceProjectId(), user));
+        return ApiResponse.ok(labelService.importFrom(workspaceId, projectId, request.sourceProjectId(), user));
     }
 }

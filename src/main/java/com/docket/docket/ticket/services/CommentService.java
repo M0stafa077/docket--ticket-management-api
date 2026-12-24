@@ -16,8 +16,6 @@ import com.docket.docket.common.AfterCommit;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.project.services.ProjectService;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.services.TenantAccess;
 import com.docket.docket.ticket.dtos.CommentDto;
 import com.docket.docket.ticket.dtos.CreateCommentRequest;
 import com.docket.docket.ticket.dtos.TicketMentionDto;
@@ -35,6 +33,8 @@ import com.docket.docket.ticket.repositories.TicketCommentRepository;
 import com.docket.docket.ticket.repositories.TicketRepository;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.services.WorkspaceAccess;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,30 +49,30 @@ public class CommentService {
     private final TicketCommentRepository comments;
     private final TicketRepository tickets;
     private final ProjectService projectService;
-    private final TenantAccess access;
+    private final WorkspaceAccess access;
     private final MentionService mentionService;
     private final TicketMentionService ticketMentionService;
     private final ApplicationEventPublisher events;
 
     @Transactional
     public CommentDto create(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         CreateCommentRequest request,
         User user
     ) {
-        projectService.requireAccess(tenantId, projectId, user);
+        projectService.requireAccess(workspaceId, projectId, user);
         Ticket ticket = tickets.pessimisticReadLockByIdAndProjectId(ticketId, projectId)
             .orElseThrow(TicketNotFoundException::new);
         TicketComment parent = request.parentId() == null ? null : lockParent(ticketId, request.parentId());
         Set<User> mentioned = mentionService.mentionedIn(projectId, request.text(), Set.of());
         ticketMentionService.requireInProject(projectId, request.text(), "");
         TicketComment comment = comments.saveAndFlush(TicketComment.of(ticket, parent, user, request.text(), mentioned));
-        mentionService.announce(tenantId, projectId, ticketId, comment.getId(), user, Set.of(), mentioned);
+        mentionService.announce(workspaceId, projectId, ticketId, comment.getId(), user, Set.of(), mentioned);
         events.publishEvent(
             new CommentCreatedEvent(
-                tenantId,
+                workspaceId,
                 projectId,
                 ticketId,
                 comment.getId(),
@@ -86,21 +86,21 @@ public class CommentService {
     }
 
     @Transactional(readOnly = true)
-    public PageDto<CommentDto> list(UUID tenantId, UUID projectId, UUID ticketId, PageQuery page, User user) {
-        requireTicket(tenantId, projectId, ticketId, user);
+    public PageDto<CommentDto> list(UUID workspaceId, UUID projectId, UUID ticketId, PageQuery page, User user) {
+        requireTicket(workspaceId, projectId, ticketId, user);
         return toDtos(projectId, comments.findByTicketIdAndParentIsNull(ticketId, page.toPageable(OLDEST_FIRST)));
     }
 
     @Transactional(readOnly = true)
     public PageDto<CommentDto> replies(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         UUID commentId,
         PageQuery page,
         User user
     ) {
-        requireTicket(tenantId, projectId, ticketId, user);
+        requireTicket(workspaceId, projectId, ticketId, user);
         if (!comments.existsByIdAndTicketId(commentId, ticketId)) {
             throw new CommentNotFoundException();
         }
@@ -109,14 +109,14 @@ public class CommentService {
 
     @Transactional
     public CommentDto edit(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         UUID commentId,
         UpdateCommentRequest request,
         User user
     ) {
-        TicketComment comment = lockComment(tenantId, projectId, ticketId, commentId, user);
+        TicketComment comment = lockComment(workspaceId, projectId, ticketId, commentId, user);
         if (!comment.isWrittenBy(user)) {
             throw new NotCommentAuthorException();
         }
@@ -128,7 +128,7 @@ public class CommentService {
             Set<User> after = mentionService.mentionedIn(projectId, request.text(), before);
             ticketMentionService.requireInProject(projectId, request.text(), comment.getText());
             comment.edit(request.text(), after);
-            mentionService.announce(tenantId, projectId, ticketId, commentId, user, before, after);
+            mentionService.announce(workspaceId, projectId, ticketId, commentId, user, before, after);
         }
         return comments.saveAndFlush(comment).toDto(
             comments.countByParentId(commentId),
@@ -138,7 +138,7 @@ public class CommentService {
 
     @Transactional
     public void delete(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         UUID commentId,
@@ -146,15 +146,15 @@ public class CommentService {
         User user
     ) {
         if (withReplies) {
-            access.require(tenantId, user, TenantPermission.DELETE_ANY_COMMENT);
+            access.require(workspaceId, user, WorkspacePermission.DELETE_ANY_COMMENT);
         }
-        TicketComment comment = lockComment(tenantId, projectId, ticketId, commentId, user);
+        TicketComment comment = lockComment(workspaceId, projectId, ticketId, commentId, user);
         String outcome;
         if (withReplies) {
             comments.delete(comment);
             outcome = "thread_removed";
         } else {
-            if (!comment.isWrittenBy(user) && !canDeleteAnyComment(tenantId, user)) {
+            if (!comment.isWrittenBy(user) && !canDeleteAnyComment(workspaceId, user)) {
                 throw new NotCommentAuthorException();
             }
             if (comments.existsByParentId(commentId)) {
@@ -167,12 +167,12 @@ public class CommentService {
         }
         UUID userId = user.getId();
         AfterCommit.run(() -> log.info(
-            "Comment deleted: outcome={} userId={} tenantId={} projectId={} ticketId={} commentId={}",
-            outcome, userId, tenantId, projectId, ticketId, commentId));
+            "Comment deleted: outcome={} userId={} workspaceId={} projectId={} ticketId={} commentId={}",
+            outcome, userId, workspaceId, projectId, ticketId, commentId));
     }
 
-    private boolean canDeleteAnyComment(UUID tenantId, User user) {
-        return access.membershipOf(tenantId, user).getRole().can(TenantPermission.DELETE_ANY_COMMENT);
+    private boolean canDeleteAnyComment(UUID workspaceId, User user) {
+        return access.membershipOf(workspaceId, user).getRole().can(WorkspacePermission.DELETE_ANY_COMMENT);
     }
 
     private TicketComment lockParent(UUID ticketId, UUID parentId) {
@@ -184,15 +184,15 @@ public class CommentService {
         return parent;
     }
 
-    private TicketComment lockComment(UUID tenantId, UUID projectId, UUID ticketId, UUID commentId, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    private TicketComment lockComment(UUID workspaceId, UUID projectId, UUID ticketId, UUID commentId, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         tickets.pessimisticReadLockByIdAndProjectId(ticketId, projectId).orElseThrow(TicketNotFoundException::new);
         return comments.pessimisticWriteLockByIdAndTicketId(commentId, ticketId)
             .orElseThrow(CommentNotFoundException::new);
     }
 
-    private void requireTicket(UUID tenantId, UUID projectId, UUID ticketId, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    private void requireTicket(UUID workspaceId, UUID projectId, UUID ticketId, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         if (!tickets.existsByIdAndProjectId(ticketId, projectId)) {
             throw new TicketNotFoundException();
         }

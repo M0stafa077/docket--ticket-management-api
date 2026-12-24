@@ -23,7 +23,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/groups")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/groups")
 @RequiredArgsConstructor
 public class ProjectGroupController {
 
@@ -31,33 +31,33 @@ public class ProjectGroupController {
 
     @GetMapping
     ApiResponse<PageDto<GroupDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(projectMemberService.listGroups(tenantId, projectId, page, user));
+        return ApiResponse.ok(projectMemberService.listGroups(workspaceId, projectId, page, user));
     }
 
     @PostMapping("/{groupId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void link(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID groupId,
         @CurrentUser User user
     ) {
-        projectMemberService.linkGroup(tenantId, projectId, groupId, user);
+        projectMemberService.linkGroup(workspaceId, projectId, groupId, user);
     }
 
     @DeleteMapping("/{groupId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void unlink(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID groupId,
         @CurrentUser User user
     ) {
-        projectMemberService.unlinkGroup(tenantId, projectId, groupId, user);
+        projectMemberService.unlinkGroup(workspaceId, projectId, groupId, user);
     }
 }

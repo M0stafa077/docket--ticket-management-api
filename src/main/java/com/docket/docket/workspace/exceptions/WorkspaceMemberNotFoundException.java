@@ -1,10 +1,10 @@
-package com.docket.docket.tenant.exceptions;
+package com.docket.docket.workspace.exceptions;
 
 import com.docket.docket.common.exceptions.NotFoundException;
 
-public class TenantMemberNotFoundException extends NotFoundException {
+public class WorkspaceMemberNotFoundException extends NotFoundException {
 
-    public TenantMemberNotFoundException() {
-        super("tenant_member_not_found", "Tenant member not found");
+    public WorkspaceMemberNotFoundException() {
+        super("workspace_member_not_found", "Workspace member not found");
     }
 }

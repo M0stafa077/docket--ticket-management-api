@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/my-tickets")
+@RequestMapping("/workspaces/{workspaceId}/my-tickets")
 @RequiredArgsConstructor
 public class MyTicketController {
 
@@ -28,11 +28,11 @@ public class MyTicketController {
 
     @GetMapping
     ApiResponse<PageDto<MyTicketDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         MyTicketFilter filter,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketSearchService.myTickets(tenantId, filter, page, user));
+        return ApiResponse.ok(ticketSearchService.myTickets(workspaceId, filter, page, user));
     }
 }

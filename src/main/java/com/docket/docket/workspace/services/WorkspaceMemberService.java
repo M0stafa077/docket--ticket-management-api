@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.services;
+package com.docket.docket.workspace.services;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -13,128 +13,128 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.dtos.TenantMemberDto;
-import com.docket.docket.tenant.entities.TenantMembership;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.enums.TenantRole;
-import com.docket.docket.tenant.events.AccessReducedEvent;
-import com.docket.docket.tenant.events.TenantMemberRemovedEvent;
-import com.docket.docket.tenant.exceptions.CannotTransferToSelfException;
-import com.docket.docket.tenant.exceptions.OwnerCannotLeaveException;
-import com.docket.docket.tenant.exceptions.TenantMemberNotFoundException;
-import com.docket.docket.tenant.exceptions.TenantNotFoundException;
-import com.docket.docket.tenant.exceptions.UseOwnershipTransferException;
-import com.docket.docket.tenant.exceptions.UserNotInTenantException;
-import com.docket.docket.tenant.repositories.TenantMembershipRepository;
-import com.docket.docket.tenant.repositories.TenantRepository;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceMemberDto;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.enums.WorkspaceRole;
+import com.docket.docket.workspace.events.AccessReducedEvent;
+import com.docket.docket.workspace.events.WorkspaceMemberRemovedEvent;
+import com.docket.docket.workspace.exceptions.CannotTransferToSelfException;
+import com.docket.docket.workspace.exceptions.OwnerCannotLeaveException;
+import com.docket.docket.workspace.exceptions.WorkspaceMemberNotFoundException;
+import com.docket.docket.workspace.exceptions.WorkspaceNotFoundException;
+import com.docket.docket.workspace.exceptions.UseOwnershipTransferException;
+import com.docket.docket.workspace.exceptions.UserNotInWorkspaceException;
+import com.docket.docket.workspace.repositories.WorkspaceMembershipRepository;
+import com.docket.docket.workspace.repositories.WorkspaceRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class TenantMemberService {
+public class WorkspaceMemberService {
 
     private static final Sort BY_CREATED_AT = Sort.by("createdAt");
 
-    private final TenantRepository tenants;
-    private final TenantMembershipRepository memberships;
-    private final TenantAccess access;
-    private final TenantLock tenantLock;
+    private final WorkspaceRepository workspaces;
+    private final WorkspaceMembershipRepository memberships;
+    private final WorkspaceAccess access;
+    private final WorkspaceLock workspaceLock;
     private final UserRepository users;
     private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
-    public PageDto<TenantMemberDto> list(UUID tenantId, PageQuery page, User user) {
-        access.membershipOf(tenantId, user);
-        return PageDto.of(memberships.findByTenantId(tenantId, page.toPageable(BY_CREATED_AT))
-            .map(TenantMembership::toMemberDto));
+    public PageDto<WorkspaceMemberDto> list(UUID workspaceId, PageQuery page, User user) {
+        access.membershipOf(workspaceId, user);
+        return PageDto.of(memberships.findByWorkspaceId(workspaceId, page.toPageable(BY_CREATED_AT))
+            .map(WorkspaceMembership::toMemberDto));
     }
 
     @Transactional(readOnly = true)
-    public PageDto<TenantMemberDto> listForAdmin(UUID tenantId, PageQuery page) {
-        if (!tenants.existsById(tenantId)) {
-            throw new TenantNotFoundException();
+    public PageDto<WorkspaceMemberDto> listForAdmin(UUID workspaceId, PageQuery page) {
+        if (!workspaces.existsById(workspaceId)) {
+            throw new WorkspaceNotFoundException();
         }
-        return PageDto.of(memberships.findByTenantId(tenantId, page.toPageable(BY_CREATED_AT))
-            .map(TenantMembership::toMemberDto));
+        return PageDto.of(memberships.findByWorkspaceId(workspaceId, page.toPageable(BY_CREATED_AT))
+            .map(WorkspaceMembership::toMemberDto));
     }
 
     @Transactional
-    public TenantMemberDto changeRole(UUID tenantId, UUID userId, TenantRole role, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        access.require(tenantId, user, TenantPermission.CHANGE_MEMBER_ROLE);
-        if (role == TenantRole.OWNER) {
+    public WorkspaceMemberDto changeRole(UUID workspaceId, UUID userId, WorkspaceRole role, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        access.require(workspaceId, user, WorkspacePermission.CHANGE_MEMBER_ROLE);
+        if (role == WorkspaceRole.OWNER) {
             throw new UseOwnershipTransferException();
         }
-        TenantMembership target = memberships.findByTenantIdAndUserId(tenantId, userId)
-            .orElseThrow(TenantMemberNotFoundException::new);
-        if (target.getRole() == TenantRole.OWNER) {
+        WorkspaceMembership target = memberships.findByWorkspaceIdAndUserId(workspaceId, userId)
+            .orElseThrow(WorkspaceMemberNotFoundException::new);
+        if (target.getRole() == WorkspaceRole.OWNER) {
             throw new UseOwnershipTransferException();
         }
         target.changeRole(role);
-        events.publishEvent(new AccessReducedEvent(tenantId, user.getId()));
+        events.publishEvent(new AccessReducedEvent(workspaceId, user.getId()));
         return target.toMemberDto();
     }
 
     @Transactional
-    public void remove(UUID tenantId, UUID userId, User actor) {
+    public void remove(UUID workspaceId, UUID userId, User actor) {
         if (userId.equals(actor.getId())) {
-            leave(tenantId, actor);
+            leave(workspaceId, actor);
             return;
         }
-        tenantLock.pessimisticWrite(tenantId);
-        TenantMembership actorMembership = access.require(tenantId, actor, TenantPermission.REMOVE_MEMBERS);
-        TenantMembership target = memberships.findByTenantIdAndUserId(tenantId, userId)
-            .orElseThrow(TenantMemberNotFoundException::new);
-        if (target.getRole() != TenantRole.MEMBER) {
-            actorMembership.require(TenantPermission.REMOVE_ADMINS);
+        workspaceLock.pessimisticWrite(workspaceId);
+        WorkspaceMembership actorMembership = access.require(workspaceId, actor, WorkspacePermission.REMOVE_MEMBERS);
+        WorkspaceMembership target = memberships.findByWorkspaceIdAndUserId(workspaceId, userId)
+            .orElseThrow(WorkspaceMemberNotFoundException::new);
+        if (target.getRole() != WorkspaceRole.MEMBER) {
+            actorMembership.require(WorkspacePermission.REMOVE_ADMINS);
         }
         removeMembership(target, actor);
     }
 
     @Transactional
-    public void leave(UUID tenantId, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        removeMembership(access.membershipOf(tenantId, user), user);
+    public void leave(UUID workspaceId, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        removeMembership(access.membershipOf(workspaceId, user), user);
     }
 
     @Transactional
-    public TenantDto transferOwnership(UUID tenantId, UUID targetUserId, User user) {
-        tenantLock.pessimisticWrite(tenantId);
-        TenantMembership caller = access.require(tenantId, user, TenantPermission.TRANSFER_OWNERSHIP);
+    public WorkspaceDto transferOwnership(UUID workspaceId, UUID targetUserId, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
+        WorkspaceMembership caller = access.require(workspaceId, user, WorkspacePermission.TRANSFER_OWNERSHIP);
         if (targetUserId.equals(user.getId())) {
             throw new CannotTransferToSelfException();
         }
-        TenantMembership target = memberships.findByTenantIdAndUserId(tenantId, targetUserId)
-            .orElseThrow(TenantMemberNotFoundException::new);
-        target.changeRole(TenantRole.OWNER);
-        caller.changeRole(TenantRole.ADMIN);
-        return caller.toTenantDto();
+        WorkspaceMembership target = memberships.findByWorkspaceIdAndUserId(workspaceId, targetUserId)
+            .orElseThrow(WorkspaceMemberNotFoundException::new);
+        target.changeRole(WorkspaceRole.OWNER);
+        caller.changeRole(WorkspaceRole.ADMIN);
+        return caller.toWorkspaceDto();
     }
 
-    private void removeMembership(TenantMembership membership, User actor) {
-        if (membership.getRole() == TenantRole.OWNER) {
+    private void removeMembership(WorkspaceMembership membership, User actor) {
+        if (membership.getRole() == WorkspaceRole.OWNER) {
             throw new OwnerCannotLeaveException();
         }
-        UUID tenantId = membership.getTenant().getId();
+        UUID workspaceId = membership.getWorkspace().getId();
         UUID userId = membership.getUser().getId();
         memberships.delete(membership);
-        users.clearPinnedTenant(userId, tenantId);
-        events.publishEvent(new TenantMemberRemovedEvent(tenantId, userId));
-        events.publishEvent(new AccessReducedEvent(tenantId, actor.getId()));
+        users.clearPinnedWorkspace(userId, workspaceId);
+        events.publishEvent(new WorkspaceMemberRemovedEvent(workspaceId, userId));
+        events.publishEvent(new AccessReducedEvent(workspaceId, actor.getId()));
     }
 
     @Transactional(readOnly = true)
-    public List<User> requireMembers(UUID tenantId, Collection<UUID> userIds) {
+    public List<User> requireMembers(UUID workspaceId, Collection<UUID> userIds) {
         Set<UUID> wanted = new HashSet<>(userIds);
-        List<User> found = memberships.findByTenantIdAndUserIdIn(tenantId, wanted).stream()
-            .map(TenantMembership::getUser)
+        List<User> found = memberships.findByWorkspaceIdAndUserIdIn(workspaceId, wanted).stream()
+            .map(WorkspaceMembership::getUser)
             .toList();
         if (found.size() != wanted.size()) {
-            throw new UserNotInTenantException();
+            throw new UserNotInWorkspaceException();
         }
         return found;
     }

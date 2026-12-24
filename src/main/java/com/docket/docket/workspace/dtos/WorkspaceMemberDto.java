@@ -1,13 +1,13 @@
-package com.docket.docket.tenant.dtos;
+package com.docket.docket.workspace.dtos;
 
 import java.util.UUID;
 
-import com.docket.docket.tenant.enums.TenantRole;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
-public record TenantMemberDto(
+public record WorkspaceMemberDto(
     UUID userId,
     String firstName,
     String lastName,
     String email,
-    TenantRole role
+    WorkspaceRole role
 ) { }

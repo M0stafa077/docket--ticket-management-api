@@ -45,7 +45,7 @@ public class MentionService {
     }
 
     public void announce(
-        UUID tenantId,
+        UUID workspaceId,
         UUID projectId,
         UUID ticketId,
         UUID commentId,
@@ -61,7 +61,7 @@ public class MentionService {
         if (newlyMentioned.isEmpty()) return;
 
         UsersMentionedEvent event =
-            new UsersMentionedEvent(tenantId, projectId, ticketId, commentId, actor.getId(), newlyMentioned);
+            new UsersMentionedEvent(workspaceId, projectId, ticketId, commentId, actor.getId(), newlyMentioned);
         events.publishEvent(event);
         AfterCommit.run(() -> log.debug("Users mentioned: {}", event));
     }

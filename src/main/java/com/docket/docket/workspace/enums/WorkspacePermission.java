@@ -1,8 +1,8 @@
-package com.docket.docket.tenant.enums;
+package com.docket.docket.workspace.enums;
 
-public enum TenantPermission {
-    RENAME_TENANT,
-    DELETE_TENANT,
+public enum WorkspacePermission {
+    RENAME_WORKSPACE,
+    DELETE_WORKSPACE,
     INVITE_MEMBERS,
     INVITE_ADMINS,
     CHANGE_MEMBER_ROLE,

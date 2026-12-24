@@ -29,8 +29,8 @@ public class AssigneeService {
     private final ProjectService projectService;
 
     @Transactional(readOnly = true)
-    public PageDto<UserSummaryDto> list(UUID tenantId, UUID projectId, String q, PageQuery page, User user) {
-        projectService.requireAccess(tenantId, projectId, user);
+    public PageDto<UserSummaryDto> list(UUID workspaceId, UUID projectId, String q, PageQuery page, User user) {
+        projectService.requireAccess(workspaceId, projectId, user);
         Pageable pageable = page.toPageable(BY_EMAIL);
         Page<User> found = q == null || q.isBlank()
             ? assignees.findAssignable(projectId, AssigneeRepository.ALL_PROJECTS_ROLES, pageable)

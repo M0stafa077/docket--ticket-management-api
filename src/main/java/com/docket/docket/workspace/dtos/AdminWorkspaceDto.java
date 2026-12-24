@@ -1,7 +1,7 @@
-package com.docket.docket.tenant.dtos;
+package com.docket.docket.workspace.dtos;
 
 import java.time.Instant;
 import java.util.UUID;
 
-public record AdminTenantDto(UUID id, String name, Instant createdAt) {
+public record AdminWorkspaceDto(UUID id, String name, Instant createdAt) {
 }

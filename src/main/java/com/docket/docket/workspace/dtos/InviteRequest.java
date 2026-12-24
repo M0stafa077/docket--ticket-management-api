@@ -1,6 +1,6 @@
-package com.docket.docket.tenant.dtos;
+package com.docket.docket.workspace.dtos;
 
-import com.docket.docket.tenant.enums.TenantRole;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +9,6 @@ import jakarta.validation.constraints.Size;
 
 public record InviteRequest(
     @NotBlank @Email @Size(max = 255) String email,
-    @NotNull TenantRole role
+    @NotNull WorkspaceRole role
 ) {
 }

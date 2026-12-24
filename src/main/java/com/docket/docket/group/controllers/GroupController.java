@@ -29,7 +29,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/groups")
+@RequestMapping("/workspaces/{workspaceId}/groups")
 @RequiredArgsConstructor
 public class GroupController {
 
@@ -38,66 +38,66 @@ public class GroupController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<GroupDto> create(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @Valid @RequestBody GroupRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(groupService.create(tenantId, request.name(), user));
+        return ApiResponse.ok(groupService.create(workspaceId, request.name(), user));
     }
 
     @GetMapping
     ApiResponse<PageDto<GroupDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(groupService.list(tenantId, page, user));
+        return ApiResponse.ok(groupService.list(workspaceId, page, user));
     }
 
     @PatchMapping("/{groupId}")
     ApiResponse<GroupDto> rename(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID groupId,
         @Valid @RequestBody GroupRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(groupService.rename(tenantId, groupId, request.name(), user));
+        return ApiResponse.ok(groupService.rename(workspaceId, groupId, request.name(), user));
     }
 
     @DeleteMapping("/{groupId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID tenantId, @PathVariable UUID groupId, @CurrentUser User user) {
-        groupService.delete(tenantId, groupId, user);
+    void delete(@PathVariable UUID workspaceId, @PathVariable UUID groupId, @CurrentUser User user) {
+        groupService.delete(workspaceId, groupId, user);
     }
 
     @GetMapping("/{groupId}/members")
     ApiResponse<PageDto<UserSummaryDto>> listMembers(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID groupId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(groupService.listMembers(tenantId, groupId, page, user));
+        return ApiResponse.ok(groupService.listMembers(workspaceId, groupId, page, user));
     }
 
     @PostMapping("/{groupId}/members")
     ApiResponse<AddedDto> addMembers(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID groupId,
         @Valid @RequestBody UserIdsRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(groupService.addMembers(tenantId, groupId, request.userIds(), user));
+        return ApiResponse.ok(groupService.addMembers(workspaceId, groupId, request.userIds(), user));
     }
 
     @DeleteMapping("/{groupId}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void removeMember(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID groupId,
         @PathVariable UUID userId,
         @CurrentUser User user
     ) {
-        groupService.removeMember(tenantId, groupId, userId, user);
+        groupService.removeMember(workspaceId, groupId, userId, user);
     }
 }

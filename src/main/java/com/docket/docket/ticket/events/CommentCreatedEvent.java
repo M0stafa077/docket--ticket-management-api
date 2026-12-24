@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record CommentCreatedEvent(
-    UUID tenantId,
+    UUID workspaceId,
     UUID projectId,
     UUID ticketId,
     UUID commentId,

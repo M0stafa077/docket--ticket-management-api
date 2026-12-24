@@ -7,6 +7,6 @@ public sealed interface TicketScope {
     record InProject(UUID projectId) implements TicketScope {
     }
 
-    record AssignedInTenant(UUID tenantId, UUID userId) implements TicketScope {
+    record AssignedInWorkspace(UUID workspaceId, UUID userId) implements TicketScope {
     }
 }

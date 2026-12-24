@@ -13,17 +13,17 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import com.docket.docket.project.repositories.ProjectRepository;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.enums.TenantRole;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.enums.WorkspaceRole;
 
 public interface AssigneeRepository extends Repository<User, UUID> {
 
-    Set<TenantRole> ALL_PROJECTS_ROLES = TenantRole.allWith(TenantPermission.VIEW_ALL_PROJECTS);
+    Set<WorkspaceRole> ALL_PROJECTS_ROLES = WorkspaceRole.allWith(WorkspacePermission.VIEW_ALL_PROJECTS);
 
     String CAN_BE_ASSIGNED = "(" + ProjectRepository.HAS_ACCESS + """
-        or exists (select 1 from TenantMembership tm
-            where tm.tenant = p.tenant and tm.user = u and tm.role in :allProjectsRoles))
+        or exists (select 1 from WorkspaceMembership tm
+            where tm.workspace = p.workspace and tm.user = u and tm.role in :allProjectsRoles))
         """;
 
     String MATCHES_PATTERN = "(lower(u.firstName) like lower(:pattern)" + LikePattern.ESCAPE_CLAUSE
@@ -36,7 +36,7 @@ public interface AssigneeRepository extends Repository<User, UUID> {
     )
     Page<User> findAssignable(
         @Param("projectId") UUID projectId,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles,
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles,
         Pageable pageable
     );
 
@@ -49,7 +49,7 @@ public interface AssigneeRepository extends Repository<User, UUID> {
     Page<User> findAssignableMatching(
         @Param("projectId") UUID projectId,
         @Param("pattern") String pattern,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles,
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles,
         Pageable pageable
     );
 
@@ -57,13 +57,13 @@ public interface AssigneeRepository extends Repository<User, UUID> {
     Optional<User> findAssignableById(
         @Param("projectId") UUID projectId,
         @Param("userId") UUID userId,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles
     );
 
     @Query("select u from User u join Project p on p.id = :projectId where u.id in :userIds and " + CAN_BE_ASSIGNED)
     List<User> findAssignableByIds(
         @Param("projectId") UUID projectId,
         @Param("userIds") Collection<UUID> userIds,
-        @Param("allProjectsRoles") Collection<TenantRole> allProjectsRoles
+        @Param("allProjectsRoles") Collection<WorkspaceRole> allProjectsRoles
     );
 }

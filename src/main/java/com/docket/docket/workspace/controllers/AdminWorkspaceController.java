@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.controllers;
+package com.docket.docket.workspace.controllers;
 
 import java.util.UUID;
 
@@ -11,11 +11,11 @@ import com.docket.docket.auth.annotations.AdminOnly;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.AdminTenantDto;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.dtos.TenantMemberDto;
-import com.docket.docket.tenant.services.TenantMemberService;
-import com.docket.docket.tenant.services.TenantService;
+import com.docket.docket.workspace.dtos.AdminWorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceMemberDto;
+import com.docket.docket.workspace.services.WorkspaceMemberService;
+import com.docket.docket.workspace.services.WorkspaceService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,23 +24,23 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor
-public class AdminTenantController {
+public class AdminWorkspaceController {
 
-    private final TenantService tenantService;
-    private final TenantMemberService memberService;
+    private final WorkspaceService workspaceService;
+    private final WorkspaceMemberService memberService;
 
-    @GetMapping("/users/{userId}/tenants")
-    ApiResponse<PageDto<TenantDto>> listForUser(@PathVariable UUID userId, @Valid PageQuery page) {
-        return ApiResponse.ok(tenantService.listForUser(userId, page));
+    @GetMapping("/users/{userId}/workspaces")
+    ApiResponse<PageDto<WorkspaceDto>> listForUser(@PathVariable UUID userId, @Valid PageQuery page) {
+        return ApiResponse.ok(workspaceService.listForUser(userId, page));
     }
 
-    @GetMapping("/tenants")
-    ApiResponse<PageDto<AdminTenantDto>> list(@Valid PageQuery page) {
-        return ApiResponse.ok(tenantService.listAll(page));
+    @GetMapping("/workspaces")
+    ApiResponse<PageDto<AdminWorkspaceDto>> list(@Valid PageQuery page) {
+        return ApiResponse.ok(workspaceService.listAll(page));
     }
 
-    @GetMapping("/tenants/{tenantId}/members")
-    ApiResponse<PageDto<TenantMemberDto>> listMembers(@PathVariable UUID tenantId, @Valid PageQuery page) {
-        return ApiResponse.ok(memberService.listForAdmin(tenantId, page));
+    @GetMapping("/workspaces/{workspaceId}/members")
+    ApiResponse<PageDto<WorkspaceMemberDto>> listMembers(@PathVariable UUID workspaceId, @Valid PageQuery page) {
+        return ApiResponse.ok(memberService.listForAdmin(workspaceId, page));
     }
 }

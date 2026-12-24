@@ -1,25 +1,25 @@
-package com.docket.docket.tenant.services;
+package com.docket.docket.workspace.services;
 
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
-import com.docket.docket.tenant.exceptions.TenantNotFoundException;
-import com.docket.docket.tenant.repositories.TenantRepository;
+import com.docket.docket.workspace.exceptions.WorkspaceNotFoundException;
+import com.docket.docket.workspace.repositories.WorkspaceRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class TenantLock {
+public class WorkspaceLock {
 
-    private final TenantRepository tenants;
+    private final WorkspaceRepository workspaces;
 
-    public void pessimisticWrite(UUID tenantId) {
-        tenants.pessimisticWriteLockById(tenantId).orElseThrow(TenantNotFoundException::new);
+    public void pessimisticWrite(UUID workspaceId) {
+        workspaces.pessimisticWriteLockById(workspaceId).orElseThrow(WorkspaceNotFoundException::new);
     }
 
-    public void pessimisticRead(UUID tenantId) {
-        tenants.pessimisticReadLockById(tenantId).orElseThrow(TenantNotFoundException::new);
+    public void pessimisticRead(UUID workspaceId) {
+        workspaces.pessimisticReadLockById(workspaceId).orElseThrow(WorkspaceNotFoundException::new);
     }
 }

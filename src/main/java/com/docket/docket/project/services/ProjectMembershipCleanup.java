@@ -4,7 +4,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import com.docket.docket.project.repositories.ProjectMemberRepository;
-import com.docket.docket.tenant.events.TenantMemberRemovedEvent;
+import com.docket.docket.workspace.events.WorkspaceMemberRemovedEvent;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,7 +15,7 @@ public class ProjectMembershipCleanup {
     private final ProjectMemberRepository projectMembers;
 
     @EventListener
-    void on(TenantMemberRemovedEvent event) {
-        projectMembers.deleteAllInTenant(event.tenantId(), event.userId());
+    void on(WorkspaceMemberRemovedEvent event) {
+        projectMembers.deleteAllInWorkspace(event.workspaceId(), event.userId());
     }
 }

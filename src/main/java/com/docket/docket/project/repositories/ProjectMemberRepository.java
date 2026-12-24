@@ -32,7 +32,7 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, UU
     @Query("""
         delete from ProjectMember pm
         where pm.user.id = :userId
-        and pm.project.id in (select p.id from Project p where p.tenant.id = :tenantId)
+        and pm.project.id in (select p.id from Project p where p.workspace.id = :workspaceId)
         """)
-    int deleteAllInTenant(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId);
+    int deleteAllInWorkspace(@Param("workspaceId") UUID workspaceId, @Param("userId") UUID userId);
 }

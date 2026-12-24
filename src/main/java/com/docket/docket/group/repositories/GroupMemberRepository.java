@@ -28,7 +28,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, UUID> 
     @Query("""
         delete from GroupMember gm
         where gm.user.id = :userId
-        and gm.group.id in (select g.id from Group g where g.tenant.id = :tenantId)
+        and gm.group.id in (select g.id from Group g where g.workspace.id = :workspaceId)
         """)
-    int deleteAllInTenant(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId);
+    int deleteAllInWorkspace(@Param("workspaceId") UUID workspaceId, @Param("userId") UUID userId);
 }

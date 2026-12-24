@@ -5,7 +5,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
 import com.docket.docket.group.dtos.GroupDto;
-import com.docket.docket.tenant.entities.Tenant;
+import com.docket.docket.workspace.entities.Workspace;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 @Table(
     name = "groups",
     uniqueConstraints = @UniqueConstraint(
-        columnNames = { "tenant_id", "name" }
+        columnNames = { "workspace_id", "name" }
     )
 )
 @Getter
@@ -33,13 +33,13 @@ public class Group extends BaseEntity {
     private String name;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tenant_id", nullable = false)
+    @JoinColumn(name = "workspace_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
-    private Tenant tenant;
+    private Workspace workspace;
 
-    public static Group of(Tenant tenant, String name) {
+    public static Group of(Workspace workspace, String name) {
         Group group = new Group();
-        group.tenant = tenant;
+        group.workspace = workspace;
         group.name = name;
         return group;
     }

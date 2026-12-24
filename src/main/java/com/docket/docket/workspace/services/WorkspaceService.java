@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.services;
+package com.docket.docket.workspace.services;
 
 import java.util.UUID;
 
@@ -8,78 +8,78 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.AdminTenantDto;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.entities.Tenant;
-import com.docket.docket.tenant.entities.TenantMembership;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.enums.TenantRole;
-import com.docket.docket.tenant.exceptions.TenantNotFoundException;
-import com.docket.docket.tenant.repositories.TenantMembershipRepository;
-import com.docket.docket.tenant.repositories.TenantRepository;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
 import com.docket.docket.user.exceptions.UserNotFoundException;
+import com.docket.docket.workspace.dtos.AdminWorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.entities.Workspace;
+import com.docket.docket.workspace.entities.WorkspaceMembership;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.enums.WorkspaceRole;
+import com.docket.docket.workspace.exceptions.WorkspaceNotFoundException;
+import com.docket.docket.workspace.repositories.WorkspaceMembershipRepository;
+import com.docket.docket.workspace.repositories.WorkspaceRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class TenantService {
+public class WorkspaceService {
 
     private static final Sort BY_CREATED_AT = Sort.by("createdAt");
 
-    private final TenantRepository tenants;
-    private final TenantMembershipRepository memberships;
+    private final WorkspaceRepository workspaces;
+    private final WorkspaceMembershipRepository memberships;
     private final UserRepository users;
-    private final TenantAccess access;
+    private final WorkspaceAccess access;
 
     @Transactional
-    public TenantDto create(String name, User user) {
-        Tenant tenant = tenants.save(Tenant.of(name, user));
-        return memberships.save(TenantMembership.of(tenant, user, TenantRole.OWNER)).toTenantDto();
+    public WorkspaceDto create(String name, User user) {
+        Workspace workspace = workspaces.save(Workspace.of(name, user));
+        return memberships.save(WorkspaceMembership.of(workspace, user, WorkspaceRole.OWNER)).toWorkspaceDto();
     }
 
     @Transactional(readOnly = true)
-    public PageDto<TenantDto> list(User user, PageQuery page) {
-        return tenantsOf(user.getId(), page);
+    public PageDto<WorkspaceDto> list(User user, PageQuery page) {
+        return workspacesOf(user.getId(), page);
     }
 
     @Transactional(readOnly = true)
-    public PageDto<TenantDto> listForUser(UUID userId, PageQuery page) {
+    public PageDto<WorkspaceDto> listForUser(UUID userId, PageQuery page) {
         if (!users.existsById(userId)) {
             throw new UserNotFoundException();
         }
-        return tenantsOf(userId, page);
+        return workspacesOf(userId, page);
     }
 
     @Transactional(readOnly = true)
-    public PageDto<AdminTenantDto> listAll(PageQuery page) {
-        return PageDto.of(tenants.findAll(page.toPageable(BY_CREATED_AT)).map(Tenant::toAdminDto));
+    public PageDto<AdminWorkspaceDto> listAll(PageQuery page) {
+        return PageDto.of(workspaces.findAll(page.toPageable(BY_CREATED_AT)).map(Workspace::toAdminDto));
     }
 
     @Transactional(readOnly = true)
-    public void requireExists(UUID tenantId) {
-        if (!tenants.existsById(tenantId)) {
-            throw new TenantNotFoundException();
+    public void requireExists(UUID workspaceId) {
+        if (!workspaces.existsById(workspaceId)) {
+            throw new WorkspaceNotFoundException();
         }
     }
 
-    private PageDto<TenantDto> tenantsOf(UUID userId, PageQuery page) {
+    private PageDto<WorkspaceDto> workspacesOf(UUID userId, PageQuery page) {
         return PageDto.of(memberships.findByUserId(userId, page.toPageable(BY_CREATED_AT))
-            .map(TenantMembership::toTenantDto));
+            .map(WorkspaceMembership::toWorkspaceDto));
     }
 
     @Transactional
-    public TenantDto rename(UUID tenantId, String name, User user) {
-        TenantMembership membership = access.require(tenantId, user, TenantPermission.RENAME_TENANT);
-        membership.getTenant().rename(name);
-        return membership.toTenantDto();
+    public WorkspaceDto rename(UUID workspaceId, String name, User user) {
+        WorkspaceMembership membership = access.require(workspaceId, user, WorkspacePermission.RENAME_WORKSPACE);
+        membership.getWorkspace().rename(name);
+        return membership.toWorkspaceDto();
     }
 
     @Transactional
-    public void delete(UUID tenantId, User user) {
-        TenantMembership membership = access.require(tenantId, user, TenantPermission.DELETE_TENANT);
-        tenants.delete(membership.getTenant());
+    public void delete(UUID workspaceId, User user) {
+        WorkspaceMembership membership = access.require(workspaceId, user, WorkspacePermission.DELETE_WORKSPACE);
+        workspaces.delete(membership.getWorkspace());
     }
 }

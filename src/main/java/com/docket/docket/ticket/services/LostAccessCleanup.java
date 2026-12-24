@@ -6,13 +6,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import com.docket.docket.tenant.events.AccessReducedEvent;
 import com.docket.docket.ticket.entities.Ticket;
 import com.docket.docket.ticket.enums.TicketStatus;
 import com.docket.docket.ticket.repositories.AssigneeRepository;
 import com.docket.docket.ticket.repositories.TicketRepository;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
+import com.docket.docket.workspace.events.AccessReducedEvent;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +28,7 @@ public class LostAccessCleanup {
     void on(AccessReducedEvent event) {
         tickets.flush();
         List<Ticket> affected = tickets.pessimisticWriteLockWithAssigneeWithoutAccess(
-            event.tenantId(), TicketStatus.OPEN, AssigneeRepository.ALL_PROJECTS_ROLES);
+            event.workspaceId(), TicketStatus.OPEN, AssigneeRepository.ALL_PROJECTS_ROLES);
         User actor = users.getReferenceById(event.actorId());
         affected.forEach(ticket -> editor.unassignAfterAccessLoss(ticket, actor));
     }

@@ -37,7 +37,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/projects/{projectId}/tickets")
+@RequestMapping("/workspaces/{workspaceId}/projects/{projectId}/tickets")
 @RequiredArgsConstructor
 public class TicketController {
 
@@ -47,151 +47,151 @@ public class TicketController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<TicketDto> create(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid @RequestBody CreateTicketRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.create(tenantId, projectId, request, user));
+        return ApiResponse.ok(ticketService.create(workspaceId, projectId, request, user));
     }
 
     @GetMapping
     ApiResponse<PageDto<TicketSummaryDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         TicketFilter filter,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketSearchService.list(tenantId, projectId, filter, page, user));
+        return ApiResponse.ok(ticketSearchService.list(workspaceId, projectId, filter, page, user));
     }
 
     @GetMapping("/sections")
     ApiResponse<PageDto<TicketSectionDto>> sections(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @Valid TicketSectionQuery section,
         TicketFilter filter,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketSearchService.sections(tenantId, projectId, section.type(), filter, page, user));
+        return ApiResponse.ok(ticketSearchService.sections(workspaceId, projectId, section.type(), filter, page, user));
     }
 
     @GetMapping("/{ticketId}")
     ApiResponse<TicketDto> get(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.get(tenantId, projectId, ticketId, user));
+        return ApiResponse.ok(ticketService.get(workspaceId, projectId, ticketId, user));
     }
 
     @PatchMapping("/{ticketId}")
     ApiResponse<TicketDto> update(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid @RequestBody UpdateTicketRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.update(tenantId, projectId, ticketId, request, user));
+        return ApiResponse.ok(ticketService.update(workspaceId, projectId, ticketId, request, user));
     }
 
     @DeleteMapping("/{ticketId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @CurrentUser User user
     ) {
-        ticketService.delete(tenantId, projectId, ticketId, user);
+        ticketService.delete(workspaceId, projectId, ticketId, user);
     }
 
     @PutMapping("/{ticketId}/due-date")
     ApiResponse<TicketDto> setDueDate(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid @RequestBody DueDateRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.setDueDate(tenantId, projectId, ticketId, request.dueDate(), user));
+        return ApiResponse.ok(ticketService.setDueDate(workspaceId, projectId, ticketId, request.dueDate(), user));
     }
 
     @DeleteMapping("/{ticketId}/due-date")
     ApiResponse<TicketDto> clearDueDate(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.clearDueDate(tenantId, projectId, ticketId, user));
+        return ApiResponse.ok(ticketService.clearDueDate(workspaceId, projectId, ticketId, user));
     }
 
     @PutMapping("/{ticketId}/assignee")
     ApiResponse<TicketDto> assign(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid @RequestBody AssigneeRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.assign(tenantId, projectId, ticketId, request.userId(), user));
+        return ApiResponse.ok(ticketService.assign(workspaceId, projectId, ticketId, request.userId(), user));
     }
 
     @DeleteMapping("/{ticketId}/assignee")
     ApiResponse<TicketDto> unassign(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.unassign(tenantId, projectId, ticketId, user));
+        return ApiResponse.ok(ticketService.unassign(workspaceId, projectId, ticketId, user));
     }
 
     @PutMapping("/{ticketId}/parent")
     ApiResponse<TicketDto> setParent(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid @RequestBody ParentRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.setParent(tenantId, projectId, ticketId, request.parentId(), user));
+        return ApiResponse.ok(ticketService.setParent(workspaceId, projectId, ticketId, request.parentId(), user));
     }
 
     @DeleteMapping("/{ticketId}/parent")
     ApiResponse<TicketDto> removeParent(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.removeParent(tenantId, projectId, ticketId, user));
+        return ApiResponse.ok(ticketService.removeParent(workspaceId, projectId, ticketId, user));
     }
 
     @GetMapping("/{ticketId}/sub-issues")
     ApiResponse<PageDto<TicketSummaryDto>> subIssues(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketSearchService.subIssues(tenantId, projectId, ticketId, page, user));
+        return ApiResponse.ok(ticketSearchService.subIssues(workspaceId, projectId, ticketId, page, user));
     }
 
     @GetMapping("/{ticketId}/history")
     ApiResponse<PageDto<TicketChangeDto>> history(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @PathVariable UUID projectId,
         @PathVariable UUID ticketId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(ticketService.history(tenantId, projectId, ticketId, page, user));
+        return ApiResponse.ok(ticketService.history(workspaceId, projectId, ticketId, page, user));
     }
 }

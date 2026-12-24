@@ -24,7 +24,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}/notifications")
+@RequestMapping("/workspaces/{workspaceId}/notifications")
 @RequiredArgsConstructor
 public class NotificationController {
 
@@ -32,28 +32,28 @@ public class NotificationController {
 
     @GetMapping
     ApiResponse<PageDto<NotificationDto>> list(
-        @PathVariable UUID tenantId,
+        @PathVariable UUID workspaceId,
         @RequestParam(defaultValue = "false") boolean unread,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(notificationService.list(tenantId, unread, page, user));
+        return ApiResponse.ok(notificationService.list(workspaceId, unread, page, user));
     }
 
     @GetMapping("/unread-count")
-    ApiResponse<UnreadCountDto> unreadCount(@PathVariable UUID tenantId, @CurrentUser User user) {
-        return ApiResponse.ok(notificationService.unreadCount(tenantId, user));
+    ApiResponse<UnreadCountDto> unreadCount(@PathVariable UUID workspaceId, @CurrentUser User user) {
+        return ApiResponse.ok(notificationService.unreadCount(workspaceId, user));
     }
 
     @PutMapping("/{notificationId}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void markRead(@PathVariable UUID tenantId, @PathVariable UUID notificationId, @CurrentUser User user) {
-        notificationService.markRead(tenantId, notificationId, user);
+    void markRead(@PathVariable UUID workspaceId, @PathVariable UUID notificationId, @CurrentUser User user) {
+        notificationService.markRead(workspaceId, notificationId, user);
     }
 
     @PutMapping("/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void markAllRead(@PathVariable UUID tenantId, @CurrentUser User user) {
-        notificationService.markAllRead(tenantId, user);
+    void markAllRead(@PathVariable UUID workspaceId, @CurrentUser User user) {
+        notificationService.markAllRead(workspaceId, user);
     }
 }

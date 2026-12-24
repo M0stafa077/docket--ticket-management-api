@@ -1,15 +1,15 @@
-package com.docket.docket.tenant.entities;
+package com.docket.docket.workspace.entities;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.dtos.TenantMemberDto;
-import com.docket.docket.tenant.enums.TenantPermission;
-import com.docket.docket.tenant.enums.TenantRole;
-import com.docket.docket.tenant.exceptions.TenantAccessDeniedException;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceMemberDto;
+import com.docket.docket.workspace.enums.WorkspacePermission;
+import com.docket.docket.workspace.enums.WorkspaceRole;
+import com.docket.docket.workspace.exceptions.WorkspaceAccessDeniedException;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,19 +26,19 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(
-    name = "tenant_memberships",
+    name = "workspace_memberships",
     uniqueConstraints = @UniqueConstraint(
-        columnNames = {  "tenant_id", "user_id" }
+        columnNames = {  "workspace_id", "user_id" }
     )
 )
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class TenantMembership extends BaseEntity {
+public class WorkspaceMembership extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tenant_id")
+    @JoinColumn(name = "workspace_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
-    private Tenant tenant;
+    private Workspace workspace;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id")
@@ -46,33 +46,33 @@ public class TenantMembership extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private TenantRole role;
+    private WorkspaceRole role;
 
-    public static TenantMembership of(Tenant tenant, User user, TenantRole role) {
-        TenantMembership membership = new TenantMembership();
-        membership.tenant = tenant;
+    public static WorkspaceMembership of(Workspace workspace, User user, WorkspaceRole role) {
+        WorkspaceMembership membership = new WorkspaceMembership();
+        membership.workspace = workspace;
         membership.user = user;
         membership.role = role;
         return membership;
     }
 
-    public TenantMembership require(TenantPermission permission) {
+    public WorkspaceMembership require(WorkspacePermission permission) {
         if (!role.can(permission)) {
-            throw new TenantAccessDeniedException();
+            throw new WorkspaceAccessDeniedException();
         }
         return this;
     }
 
-    public void changeRole(TenantRole role) {
+    public void changeRole(WorkspaceRole role) {
         this.role = role;
     }
 
-    public TenantDto toTenantDto() {
-        return new TenantDto(tenant.getId(), tenant.getName(), role);
+    public WorkspaceDto toWorkspaceDto() {
+        return new WorkspaceDto(workspace.getId(), workspace.getName(), role);
     }
 
-    public TenantMemberDto toMemberDto() {
-        return new TenantMemberDto(
+    public WorkspaceMemberDto toMemberDto() {
+        return new WorkspaceMemberDto(
             user.getId(),
             user.getFirstName(),
             user.getLastName(),

@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.controllers;
+package com.docket.docket.workspace.controllers;
 
 import java.util.UUID;
 
@@ -17,60 +17,60 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.RoleChangeRequest;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.dtos.TenantMemberDto;
-import com.docket.docket.tenant.dtos.TransferOwnershipRequest;
-import com.docket.docket.tenant.services.TenantMemberService;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.RoleChangeRequest;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.dtos.WorkspaceMemberDto;
+import com.docket.docket.workspace.dtos.TransferOwnershipRequest;
+import com.docket.docket.workspace.services.WorkspaceMemberService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/tenants/{tenantId}")
+@RequestMapping("/workspaces/{workspaceId}")
 @RequiredArgsConstructor
-public class TenantMemberController {
+public class WorkspaceMemberController {
 
-    private final TenantMemberService memberService;
+    private final WorkspaceMemberService memberService;
 
     @GetMapping("/members")
-    ApiResponse<PageDto<TenantMemberDto>> list(
-        @PathVariable UUID tenantId,
+    ApiResponse<PageDto<WorkspaceMemberDto>> list(
+        @PathVariable UUID workspaceId,
         @Valid PageQuery page,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(memberService.list(tenantId, page, user));
+        return ApiResponse.ok(memberService.list(workspaceId, page, user));
     }
 
     @PatchMapping("/members/{userId}")
-    ApiResponse<TenantMemberDto> changeRole(
-        @PathVariable UUID tenantId,
+    ApiResponse<WorkspaceMemberDto> changeRole(
+        @PathVariable UUID workspaceId,
         @PathVariable UUID userId,
         @Valid @RequestBody RoleChangeRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(memberService.changeRole(tenantId, userId, request.role(), user));
+        return ApiResponse.ok(memberService.changeRole(workspaceId, userId, request.role(), user));
     }
 
     @DeleteMapping("/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(@PathVariable UUID tenantId, @PathVariable UUID userId, @CurrentUser User user) {
-        memberService.remove(tenantId, userId, user);
+    void remove(@PathVariable UUID workspaceId, @PathVariable UUID userId, @CurrentUser User user) {
+        memberService.remove(workspaceId, userId, user);
     }
 
     @PostMapping("/leave")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void leave(@PathVariable UUID tenantId, @CurrentUser User user) {
-        memberService.leave(tenantId, user);
+    void leave(@PathVariable UUID workspaceId, @CurrentUser User user) {
+        memberService.leave(workspaceId, user);
     }
 
     @PostMapping("/ownership-transfer")
-    ApiResponse<TenantDto> transferOwnership(
-        @PathVariable UUID tenantId,
+    ApiResponse<WorkspaceDto> transferOwnership(
+        @PathVariable UUID workspaceId,
         @Valid @RequestBody TransferOwnershipRequest request,
         @CurrentUser User user
     ) {
-        return ApiResponse.ok(memberService.transferOwnership(tenantId, request.userId(), user));
+        return ApiResponse.ok(memberService.transferOwnership(workspaceId, request.userId(), user));
     }
 }

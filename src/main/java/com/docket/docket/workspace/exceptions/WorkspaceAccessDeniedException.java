@@ -1,10 +1,10 @@
-package com.docket.docket.tenant.exceptions;
+package com.docket.docket.workspace.exceptions;
 
 import com.docket.docket.common.exceptions.ForbiddenException;
 
-public class TenantAccessDeniedException extends ForbiddenException {
+public class WorkspaceAccessDeniedException extends ForbiddenException {
 
-    public TenantAccessDeniedException() {
-        super("tenant_access_denied", "Insufficient tenant role");
+    public WorkspaceAccessDeniedException() {
+        super("workspace_access_denied", "Insufficient workspace role");
     }
 }

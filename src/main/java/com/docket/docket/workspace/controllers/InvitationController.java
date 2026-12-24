@@ -1,4 +1,4 @@
-package com.docket.docket.tenant.controllers;
+package com.docket.docket.workspace.controllers;
 
 import java.util.UUID;
 
@@ -14,10 +14,10 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
-import com.docket.docket.tenant.dtos.InvitationDto;
-import com.docket.docket.tenant.dtos.TenantDto;
-import com.docket.docket.tenant.services.InvitationService;
 import com.docket.docket.user.entities.User;
+import com.docket.docket.workspace.dtos.InvitationDto;
+import com.docket.docket.workspace.dtos.WorkspaceDto;
+import com.docket.docket.workspace.services.InvitationService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ public class InvitationController {
     }
 
     @PostMapping("/{invitationId}/accept")
-    ApiResponse<TenantDto> accept(@PathVariable UUID invitationId, @CurrentUser User user) {
+    ApiResponse<WorkspaceDto> accept(@PathVariable UUID invitationId, @CurrentUser User user) {
         return ApiResponse.ok(invitationService.accept(invitationId, user));
     }
 
