@@ -1,8 +1,10 @@
 package com.docket.docket.plan;
 
 import java.time.Duration;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 
 import com.docket.docket.support.ApiTest;
 import com.docket.docket.support.TestUser;
@@ -97,6 +99,36 @@ class GracePeriodApiTest extends ApiTest {
         get(owner, "/me/plan")
             .expectStatus().isOk()
             .expectBody().jsonPath("$.data.readOnly").isEqualTo(false);
+    }
+
+    @Test
+    void ticketsCanBeCreatedDuringTheGracePeriod() {
+        TestUser owner = newEnterpriseUser();
+        String workspace = newWorkspace(owner);
+        newWorkspace(owner);
+        changePlan(newAdmin(), owner, "FREE").expectStatus().isOk();
+        clock.advance(Duration.ofDays(13));
+        String project = read(createProject(owner, workspace), "$.data.id");
+
+        send(HttpMethod.POST, owner, "/workspaces/" + workspace + "/projects/" + project + "/tickets",
+            Map.of("title", "Still working"))
+            .expectStatus().isCreated();
+    }
+
+    @Test
+    void fullWorkspaceRefusesAMemberDuringTheGracePeriod() {
+        TestUser owner = newEnterpriseUser();
+        TestUser joining = newUser();
+        String full = newWorkspace(owner);
+        newWorkspace(owner);
+        addMember(owner, full, newUser());
+        addMember(owner, full, newUser());
+        changePlan(newAdmin(), owner, "FREE").expectStatus().isOk();
+        clock.advance(Duration.ofDays(13));
+
+        accept(joining, invite(owner, full, joining, "MEMBER"))
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.error.code").isEqualTo("plan_limit_reached");
     }
 
     @Test

@@ -62,6 +62,18 @@ class GroupLimitApiTest extends ApiTest {
     }
 
     @Test
+    void professionalWorkspaceStopsAtFiveGroups() {
+        TestUser owner = newUser();
+        changePlan(newAdmin(), owner, "PROFESSIONAL").expectStatus().isOk();
+        String workspace = newWorkspace(owner);
+        for (int i = 0; i < 5; i++) {
+            newGroup(owner, workspace);
+        }
+
+        createGroup(owner, workspace).expectStatus().isEqualTo(422);
+    }
+
+    @Test
     void parallelRequestsCreateOneGroup() throws Exception {
         for (int round = 0; round < 20; round++) {
             TestUser owner = newUser();

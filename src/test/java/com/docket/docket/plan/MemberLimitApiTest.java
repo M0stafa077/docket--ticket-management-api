@@ -76,6 +76,29 @@ class MemberLimitApiTest extends ApiTest {
     }
 
     @Test
+    void professionalWorkspaceStopsAtFifteenMembers() {
+        TestUser owner = newUser();
+        changePlan(newAdmin(), owner, "PROFESSIONAL").expectStatus().isOk();
+        String workspace = newWorkspace(owner);
+        for (int i = 0; i < 14; i++) {
+            addMember(owner, workspace, newUser());
+        }
+        TestUser sixteenth = newUser();
+
+        accept(sixteenth, invite(owner, workspace, sixteenth, "MEMBER")).expectStatus().isEqualTo(422);
+    }
+
+    @Test
+    void enterpriseWorkspaceHasNoMemberLimit() {
+        TestUser owner = newEnterpriseUser();
+        String workspace = newWorkspace(owner);
+
+        for (int i = 0; i < 15; i++) {
+            addMember(owner, workspace, newUser());
+        }
+    }
+
+    @Test
     void parallelRequestsFillOneSeat() throws Exception {
         for (int round = 0; round < 20; round++) {
             TestUser owner = newUser();
