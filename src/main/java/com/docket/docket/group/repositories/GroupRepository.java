@@ -20,6 +20,19 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
 
     Optional<Group> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
+    long countByWorkspaceId(UUID workspaceId);
+
+    @Query("""
+        select coalesce(max(sizes.groups), 0) from (
+            select count(g) as groups from Group g
+            where g.workspace.id in (
+                select owned.workspace.id from WorkspaceMembership owned
+                where owned.user.id = :ownerId and owned.role = OWNER)
+            group by g.workspace.id
+        ) sizes
+        """)
+    long countGroupsOfLargestOwnedBy(@Param("ownerId") UUID ownerId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from Group g where g.id = :id and g.workspace.id = :workspaceId")
     Optional<Group> pessimisticWriteLockByIdAndWorkspaceId(

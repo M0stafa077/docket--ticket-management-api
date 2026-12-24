@@ -1,5 +1,6 @@
 package com.docket.docket.user.entities;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -8,6 +9,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.docket.docket.common.entities.BaseEntity;
+import com.docket.docket.plan.enums.Plan;
 import com.docket.docket.user.dtos.UserDto;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.enums.SystemRole;
@@ -45,6 +47,12 @@ public class User extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private SystemRole systemRole;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Plan plan;
+
+    private Instant graceEndsAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pinned_workspace_id")
     @OnDelete(action = OnDeleteAction.SET_NULL)
@@ -60,11 +68,17 @@ public class User extends BaseEntity {
         user.email = normalizeEmail(email);
         user.passwordHash = passwordHash;
         user.systemRole = SystemRole.USER;
+        user.plan = Plan.FREE;
         return user;
     }
 
     public void changeSystemRole(SystemRole systemRole) {
         this.systemRole = systemRole;
+    }
+
+    public void changePlan(Plan plan, Instant graceEndsAt) {
+        this.plan = plan;
+        this.graceEndsAt = graceEndsAt;
     }
 
     public static String normalizeEmail(String email) {
@@ -77,7 +91,8 @@ public class User extends BaseEntity {
             firstName,
             lastName,
             email,
-            systemRole
+            systemRole,
+            plan
         );
     }
 

@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.plan.dtos.PlanDto;
+import com.docket.docket.plan.services.PlanService;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
 import com.docket.docket.user.exceptions.UserNotFoundException;
@@ -33,6 +35,7 @@ public class WorkspaceService {
     private final WorkspaceMembershipRepository memberships;
     private final UserRepository users;
     private final WorkspaceAccess access;
+    private final PlanService planService;
 
     @Transactional
     public WorkspaceDto create(String name, User user) {
@@ -63,6 +66,13 @@ public class WorkspaceService {
         if (!workspaces.existsById(workspaceId)) {
             throw new WorkspaceNotFoundException();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public PlanDto planOf(UUID workspaceId, User user) {
+        access.membershipOf(workspaceId, user);
+        UUID ownerId = memberships.findOwnerId(workspaceId).orElseThrow(WorkspaceNotFoundException::new);
+        return planService.ofWorkspace(workspaceId, ownerId);
     }
 
     private PageDto<WorkspaceDto> workspacesOf(UUID userId, PageQuery page) {

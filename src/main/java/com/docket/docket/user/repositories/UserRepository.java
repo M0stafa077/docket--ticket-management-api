@@ -4,11 +4,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.docket.docket.user.entities.User;
+
+import jakarta.persistence.LockModeType;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 
@@ -21,6 +24,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
         where u.email = :email
         """)
     Optional<User> findByEmailWithWorkspaces(@Param("email") String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> pessimisticWriteLockById(@Param("id") UUID id);
 
     @Modifying
     @Query("update User u set u.pinnedWorkspace = null where u.id = :userId and u.pinnedWorkspace.id = :workspaceId")

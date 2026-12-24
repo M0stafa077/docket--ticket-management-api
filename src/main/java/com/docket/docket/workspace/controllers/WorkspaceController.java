@@ -17,6 +17,7 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.plan.dtos.PlanDto;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.workspace.dtos.WorkspaceDto;
 import com.docket.docket.workspace.dtos.WorkspaceRequest;
@@ -44,6 +45,11 @@ public class WorkspaceController {
     @GetMapping
     ApiResponse<PageDto<WorkspaceDto>> list(@Valid PageQuery page, @CurrentUser User user) {
         return ApiResponse.ok(workspaceService.list(user, page));
+    }
+
+    @GetMapping("/{workspaceId}/plan")
+    ApiResponse<PlanDto> plan(@PathVariable UUID workspaceId, @CurrentUser User user) {
+        return ApiResponse.ok(workspaceService.planOf(workspaceId, user));
     }
 
     @PatchMapping("/{id}")
