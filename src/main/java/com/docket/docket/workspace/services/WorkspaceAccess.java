@@ -26,4 +26,8 @@ public class WorkspaceAccess {
     public WorkspaceMembership require(UUID workspaceId, User user, WorkspacePermission permission) {
         return membershipOf(workspaceId, user).require(permission);
     }
+
+    public UUID ownerIdOf(UUID workspaceId) {
+        return memberships.findOwnerId(workspaceId).orElseThrow(WorkspaceNotFoundException::new);
+    }
 }

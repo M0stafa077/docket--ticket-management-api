@@ -22,6 +22,8 @@ import com.docket.docket.group.exceptions.GroupNameTakenException;
 import com.docket.docket.group.exceptions.GroupNotFoundException;
 import com.docket.docket.group.repositories.GroupMemberRepository;
 import com.docket.docket.group.repositories.GroupRepository;
+import com.docket.docket.plan.enums.PlanLimit;
+import com.docket.docket.plan.services.PlanLimits;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.workspace.entities.WorkspaceMembership;
@@ -45,11 +47,15 @@ public class GroupService {
     private final WorkspaceAccess access;
     private final WorkspaceLock workspaceLock;
     private final WorkspaceMemberService workspaceMembers;
+    private final PlanLimits planLimits;
     private final ApplicationEventPublisher events;
 
     @Transactional
     public GroupDto create(UUID workspaceId, String name, User user) {
+        workspaceLock.pessimisticWrite(workspaceId);
         WorkspaceMembership membership = access.require(workspaceId, user, WorkspacePermission.MANAGE_GROUPS);
+        planLimits.require(
+            access.ownerIdOf(workspaceId), PlanLimit.GROUPS_PER_WORKSPACE, groups.countByWorkspaceId(workspaceId) + 1);
         return saveUnique(Group.of(membership.getWorkspace(), name)).toDto();
     }
 

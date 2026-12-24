@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.docket.docket.plan.enums.Plan;
 import com.docket.docket.user.entities.User;
 
 import jakarta.persistence.LockModeType;
@@ -25,9 +26,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
         """)
     Optional<User> findByEmailWithWorkspaces(@Param("email") String email);
 
+    @Query("select u.plan from User u where u.id = :id")
+    Optional<Plan> findPlanById(@Param("id") UUID id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> pessimisticWriteLockById(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> pessimisticReadLockById(@Param("id") UUID id);
 
     @Modifying
     @Query("update User u set u.pinnedWorkspace = null where u.id = :userId and u.pinnedWorkspace.id = :workspaceId")

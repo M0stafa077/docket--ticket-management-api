@@ -32,6 +32,9 @@ public interface WorkspaceInvitationRepository extends JpaRepository<WorkspaceIn
 
     Optional<WorkspaceInvitation> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
+    @Query("select i.workspace.id from WorkspaceInvitation i where i.id = :id and i.email = :email")
+    Optional<UUID> findWorkspaceId(@Param("id") UUID id, @Param("email") String email);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from WorkspaceInvitation i join fetch i.workspace where i.id = :id")
     Optional<WorkspaceInvitation> pessimisticWriteLockById(@Param("id") UUID id);

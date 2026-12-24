@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.plan.dtos.PlanDto;
+import com.docket.docket.plan.enums.PlanLimit;
+import com.docket.docket.plan.services.PlanLimits;
 import com.docket.docket.plan.services.PlanService;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
@@ -36,9 +38,13 @@ public class WorkspaceService {
     private final UserRepository users;
     private final WorkspaceAccess access;
     private final PlanService planService;
+    private final PlanLimits planLimits;
 
     @Transactional
     public WorkspaceDto create(String name, User user) {
+        users.pessimisticWriteLockById(user.getId()).orElseThrow(UserNotFoundException::new);
+        long owned = memberships.countByUserIdAndRole(user.getId(), WorkspaceRole.OWNER);
+        planLimits.require(user.getId(), PlanLimit.OWNED_WORKSPACES, owned + 1);
         Workspace workspace = workspaces.save(Workspace.of(name, user));
         return memberships.save(WorkspaceMembership.of(workspace, user, WorkspaceRole.OWNER)).toWorkspaceDto();
     }
@@ -71,8 +77,7 @@ public class WorkspaceService {
     @Transactional(readOnly = true)
     public PlanDto planOf(UUID workspaceId, User user) {
         access.membershipOf(workspaceId, user);
-        UUID ownerId = memberships.findOwnerId(workspaceId).orElseThrow(WorkspaceNotFoundException::new);
-        return planService.ofWorkspace(workspaceId, ownerId);
+        return planService.ofWorkspace(workspaceId, access.ownerIdOf(workspaceId));
     }
 
     private PageDto<WorkspaceDto> workspacesOf(UUID userId, PageQuery page) {

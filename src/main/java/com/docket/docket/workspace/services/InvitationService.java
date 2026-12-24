@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.plan.enums.PlanLimit;
+import com.docket.docket.plan.services.PlanLimits;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.workspace.dtos.InvitationDto;
 import com.docket.docket.workspace.dtos.InviteRequest;
@@ -36,6 +38,8 @@ public class InvitationService {
     private final WorkspaceInvitationRepository invitations;
     private final WorkspaceMembershipRepository memberships;
     private final WorkspaceAccess access;
+    private final WorkspaceLock workspaceLock;
+    private final PlanLimits planLimits;
 
     @Transactional
     public InvitationDto invite(UUID workspaceId, InviteRequest request, User user) {
@@ -95,7 +99,15 @@ public class InvitationService {
 
     @Transactional
     public WorkspaceDto accept(UUID invitationId, User user) {
+        UUID workspaceId = invitations.findWorkspaceId(invitationId, user.getEmail())
+            .orElseThrow(InvitationNotFoundException::new);
+        workspaceLock.pessimisticWrite(workspaceId);
         WorkspaceInvitation invitation = openInvitationOf(invitationId, user);
+        planLimits.require(
+            access.ownerIdOf(workspaceId),
+            PlanLimit.MEMBERS_PER_WORKSPACE,
+            memberships.countByWorkspaceId(workspaceId) + 1
+        );
         invitation.accept();
         return memberships.save(WorkspaceMembership.of(invitation.getWorkspace(), user, invitation.getRole()))
             .toWorkspaceDto();

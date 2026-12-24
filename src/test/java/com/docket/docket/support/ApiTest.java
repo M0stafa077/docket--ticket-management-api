@@ -112,19 +112,37 @@ public abstract class ApiTest {
     }
 
     protected void newGroup(TestUser owner, String workspaceId) {
-        send(HttpMethod.POST, owner, "/workspaces/" + workspaceId + "/groups",
-            Map.of("name", UUID.randomUUID().toString()))
-            .expectStatus().isCreated();
+        createGroup(owner, workspaceId).expectStatus().isCreated();
+    }
+
+    protected RestTestClient.ResponseSpec createGroup(TestUser user, String workspaceId) {
+        return send(HttpMethod.POST, user, "/workspaces/" + workspaceId + "/groups",
+            Map.of("name", UUID.randomUUID().toString()));
     }
 
     protected void addMember(TestUser owner, String workspaceId, TestUser member) {
-        String invitationId = read(
+        accept(member, invite(owner, workspaceId, member, "MEMBER")).expectStatus().isOk();
+    }
+
+    protected String invite(TestUser owner, String workspaceId, TestUser invitee, String role) {
+        return read(
             send(HttpMethod.POST, owner, "/workspaces/" + workspaceId + "/invitations",
-                Map.of("email", member.email(), "role", "MEMBER")),
+                Map.of("email", invitee.email(), "role", role)),
             "$.data.id"
         );
-        send(HttpMethod.POST, member, "/invitations/" + invitationId + "/accept", Map.of())
-            .expectStatus().isOk();
+    }
+
+    protected RestTestClient.ResponseSpec accept(TestUser invitee, String invitationId) {
+        return send(HttpMethod.POST, invitee, "/invitations/" + invitationId + "/accept", Map.of());
+    }
+
+    protected RestTestClient.ResponseSpec transfer(TestUser owner, String workspaceId, TestUser newOwner) {
+        return send(HttpMethod.POST, owner, "/workspaces/" + workspaceId + "/ownership-transfer",
+            Map.of("userId", newOwner.id()));
+    }
+
+    protected RestTestClient.ResponseSpec leave(TestUser member, String workspaceId) {
+        return send(HttpMethod.POST, member, "/workspaces/" + workspaceId + "/leave", Map.of());
     }
 
     protected RestTestClient.ResponseSpec get(TestUser user, String path) {
@@ -137,6 +155,10 @@ public abstract class ApiTest {
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange();
+    }
+
+    protected static int status(RestTestClient.ResponseSpec response) {
+        return response.returnResult(byte[].class).getStatus().value();
     }
 
     protected static String read(RestTestClient.ResponseSpec response, String path) {

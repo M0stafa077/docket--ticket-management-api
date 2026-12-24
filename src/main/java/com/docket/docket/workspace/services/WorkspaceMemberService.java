@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.plan.services.PlanLimits;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
 import com.docket.docket.workspace.dtos.WorkspaceDto;
@@ -23,6 +24,7 @@ import com.docket.docket.workspace.enums.WorkspaceRole;
 import com.docket.docket.workspace.events.AccessReducedEvent;
 import com.docket.docket.workspace.events.WorkspaceMemberRemovedEvent;
 import com.docket.docket.workspace.exceptions.CannotTransferToSelfException;
+import com.docket.docket.workspace.exceptions.NewOwnerPlanLimitException;
 import com.docket.docket.workspace.exceptions.OwnerCannotLeaveException;
 import com.docket.docket.workspace.exceptions.WorkspaceMemberNotFoundException;
 import com.docket.docket.workspace.exceptions.WorkspaceNotFoundException;
@@ -44,6 +46,7 @@ public class WorkspaceMemberService {
     private final WorkspaceAccess access;
     private final WorkspaceLock workspaceLock;
     private final UserRepository users;
+    private final PlanLimits planLimits;
     private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
@@ -110,8 +113,12 @@ public class WorkspaceMemberService {
         }
         WorkspaceMembership target = memberships.findByWorkspaceIdAndUserId(workspaceId, targetUserId)
             .orElseThrow(WorkspaceMemberNotFoundException::new);
+        users.pessimisticWriteLockById(targetUserId).orElseThrow(WorkspaceMemberNotFoundException::new);
         target.changeRole(WorkspaceRole.OWNER);
         caller.changeRole(WorkspaceRole.ADMIN);
+        if (planLimits.isOverAnyLimit(targetUserId)) {
+            throw new NewOwnerPlanLimitException();
+        }
         return caller.toWorkspaceDto();
     }
 
