@@ -1,5 +1,6 @@
 package com.docket.docket.support;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -118,6 +119,16 @@ public abstract class ApiTest {
     protected RestTestClient.ResponseSpec createGroup(TestUser user, String workspaceId) {
         return send(HttpMethod.POST, user, "/workspaces/" + workspaceId + "/groups",
             Map.of("name", UUID.randomUUID().toString()));
+    }
+
+    protected RestTestClient.ResponseSpec createProject(TestUser user, String workspaceId) {
+        return send(HttpMethod.POST, user, "/workspaces/" + workspaceId + "/projects",
+            Map.of("name", "Project " + UUID.randomUUID().toString().substring(0, 8)));
+    }
+
+    protected void lock(TestUser owner) {
+        changePlan(newAdmin(), owner, "FREE").expectStatus().isOk();
+        clock.advance(Duration.ofDays(14));
     }
 
     protected void addMember(TestUser owner, String workspaceId, TestUser member) {

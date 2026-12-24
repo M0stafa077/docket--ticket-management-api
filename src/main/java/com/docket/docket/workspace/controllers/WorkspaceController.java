@@ -17,6 +17,7 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.plan.annotations.AllowedWhenReadOnly;
 import com.docket.docket.plan.dtos.PlanDto;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.workspace.dtos.WorkspaceDto;
@@ -52,15 +53,16 @@ public class WorkspaceController {
         return ApiResponse.ok(workspaceService.planOf(workspaceId, user));
     }
 
-    @PatchMapping("/{id}")
-    ApiResponse<WorkspaceDto> rename(@PathVariable UUID id, @Valid @RequestBody WorkspaceRequest request,
+    @PatchMapping("/{workspaceId}")
+    ApiResponse<WorkspaceDto> rename(@PathVariable UUID workspaceId, @Valid @RequestBody WorkspaceRequest request,
             @CurrentUser User user) {
-        return ApiResponse.ok(workspaceService.rename(id, request.name(), user));
+        return ApiResponse.ok(workspaceService.rename(workspaceId, request.name(), user));
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/{workspaceId}")
+    @AllowedWhenReadOnly
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id, @CurrentUser User user) {
-        workspaceService.delete(id, user);
+    void delete(@PathVariable UUID workspaceId, @CurrentUser User user) {
+        workspaceService.delete(workspaceId, user);
     }
 }

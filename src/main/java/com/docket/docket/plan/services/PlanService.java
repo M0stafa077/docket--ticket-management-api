@@ -26,6 +26,7 @@ public class PlanService {
 
     private final UserRepository users;
     private final PlanUsage usage;
+    private final ReadOnlyRule readOnlyRule;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -53,7 +54,7 @@ public class PlanService {
     private PlanDto toDto(User user) {
         List<LimitDto> limits = usage.ofOwner(user.getId(), user.getPlan());
         Instant graceEndsAt = PlanUsage.isOverAny(limits) ? user.getGraceEndsAt() : null;
-        boolean readOnly = graceEndsAt != null && !clock.instant().isBefore(graceEndsAt);
+        boolean readOnly = graceEndsAt != null && readOnlyRule.hasPassed(graceEndsAt);
         return new PlanDto(user.getPlan(), limits, graceEndsAt, readOnly);
     }
 }

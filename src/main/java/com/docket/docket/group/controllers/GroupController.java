@@ -22,6 +22,7 @@ import com.docket.docket.common.api.UserIdsRequest;
 import com.docket.docket.group.dtos.GroupDto;
 import com.docket.docket.group.dtos.GroupRequest;
 import com.docket.docket.group.services.GroupService;
+import com.docket.docket.plan.annotations.AllowedWhenReadOnly;
 import com.docket.docket.user.dtos.UserSummaryDto;
 import com.docket.docket.user.entities.User;
 
@@ -65,6 +66,7 @@ public class GroupController {
     }
 
     @DeleteMapping("/{groupId}")
+    @AllowedWhenReadOnly
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID workspaceId, @PathVariable UUID groupId, @CurrentUser User user) {
         groupService.delete(workspaceId, groupId, user);

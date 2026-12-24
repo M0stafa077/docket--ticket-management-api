@@ -31,6 +31,8 @@ public interface WorkspaceMembershipRepository extends JpaRepository<WorkspaceMe
 
     boolean existsByWorkspaceIdAndUserEmail(UUID workspaceId, String email);
 
+    boolean existsByWorkspaceIdAndUserId(UUID workspaceId, UUID userId);
+
     long countByUserIdAndRole(UUID userId, WorkspaceRole role);
 
     long countByWorkspaceId(UUID workspaceId);

@@ -17,6 +17,7 @@ import com.docket.docket.auth.annotations.CurrentUser;
 import com.docket.docket.common.api.ApiResponse;
 import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
+import com.docket.docket.plan.annotations.AllowedWhenReadOnly;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.workspace.dtos.RoleChangeRequest;
 import com.docket.docket.workspace.dtos.WorkspaceDto;
@@ -54,18 +55,21 @@ public class WorkspaceMemberController {
     }
 
     @DeleteMapping("/members/{userId}")
+    @AllowedWhenReadOnly
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(@PathVariable UUID workspaceId, @PathVariable UUID userId, @CurrentUser User user) {
         memberService.remove(workspaceId, userId, user);
     }
 
     @PostMapping("/leave")
+    @AllowedWhenReadOnly
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void leave(@PathVariable UUID workspaceId, @CurrentUser User user) {
         memberService.leave(workspaceId, user);
     }
 
     @PostMapping("/ownership-transfer")
+    @AllowedWhenReadOnly
     ApiResponse<WorkspaceDto> transferOwnership(
         @PathVariable UUID workspaceId,
         @Valid @RequestBody TransferOwnershipRequest request,

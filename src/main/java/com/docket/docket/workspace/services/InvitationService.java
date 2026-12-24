@@ -11,6 +11,7 @@ import com.docket.docket.common.api.PageDto;
 import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.plan.enums.PlanLimit;
 import com.docket.docket.plan.services.PlanLimits;
+import com.docket.docket.plan.services.ReadOnlyRule;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.workspace.dtos.InvitationDto;
 import com.docket.docket.workspace.dtos.InviteRequest;
@@ -40,6 +41,7 @@ public class InvitationService {
     private final WorkspaceAccess access;
     private final WorkspaceLock workspaceLock;
     private final PlanLimits planLimits;
+    private final ReadOnlyRule readOnlyRule;
 
     @Transactional
     public InvitationDto invite(UUID workspaceId, InviteRequest request, User user) {
@@ -103,8 +105,10 @@ public class InvitationService {
             .orElseThrow(InvitationNotFoundException::new);
         workspaceLock.pessimisticWrite(workspaceId);
         WorkspaceInvitation invitation = openInvitationOf(invitationId, user);
+        UUID ownerId = access.ownerIdOf(workspaceId);
+        readOnlyRule.requireWritable(ownerId);
         planLimits.require(
-            access.ownerIdOf(workspaceId),
+            ownerId,
             PlanLimit.MEMBERS_PER_WORKSPACE,
             memberships.countByWorkspaceId(workspaceId) + 1
         );

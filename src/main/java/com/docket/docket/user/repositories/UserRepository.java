@@ -1,5 +1,6 @@
 package com.docket.docket.user.repositories;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +29,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("select u.plan from User u where u.id = :id")
     Optional<Plan> findPlanById(@Param("id") UUID id);
+
+    @Query("select u.graceEndsAt from User u where u.id = :id")
+    Optional<Instant> findGraceEndsAtById(@Param("id") UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")

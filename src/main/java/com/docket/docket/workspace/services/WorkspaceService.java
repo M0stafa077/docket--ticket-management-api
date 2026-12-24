@@ -12,6 +12,7 @@ import com.docket.docket.plan.dtos.PlanDto;
 import com.docket.docket.plan.enums.PlanLimit;
 import com.docket.docket.plan.services.PlanLimits;
 import com.docket.docket.plan.services.PlanService;
+import com.docket.docket.plan.services.ReadOnlyRule;
 import com.docket.docket.user.entities.User;
 import com.docket.docket.user.repositories.UserRepository;
 import com.docket.docket.user.exceptions.UserNotFoundException;
@@ -39,10 +40,12 @@ public class WorkspaceService {
     private final WorkspaceAccess access;
     private final PlanService planService;
     private final PlanLimits planLimits;
+    private final ReadOnlyRule readOnlyRule;
 
     @Transactional
     public WorkspaceDto create(String name, User user) {
         users.pessimisticWriteLockById(user.getId()).orElseThrow(UserNotFoundException::new);
+        readOnlyRule.requireWritable(user.getId());
         long owned = memberships.countByUserIdAndRole(user.getId(), WorkspaceRole.OWNER);
         planLimits.require(user.getId(), PlanLimit.OWNED_WORKSPACES, owned + 1);
         Workspace workspace = workspaces.save(Workspace.of(name, user));

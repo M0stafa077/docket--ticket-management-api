@@ -18,6 +18,7 @@ import com.docket.docket.common.api.PageQuery;
 import com.docket.docket.notification.dtos.NotificationDto;
 import com.docket.docket.notification.dtos.UnreadCountDto;
 import com.docket.docket.notification.services.NotificationService;
+import com.docket.docket.plan.annotations.AllowedWhenReadOnly;
 import com.docket.docket.user.entities.User;
 
 import jakarta.validation.Valid;
@@ -46,12 +47,14 @@ public class NotificationController {
     }
 
     @PutMapping("/{notificationId}/read")
+    @AllowedWhenReadOnly
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void markRead(@PathVariable UUID workspaceId, @PathVariable UUID notificationId, @CurrentUser User user) {
         notificationService.markRead(workspaceId, notificationId, user);
     }
 
     @PutMapping("/read")
+    @AllowedWhenReadOnly
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void markAllRead(@PathVariable UUID workspaceId, @CurrentUser User user) {
         notificationService.markAllRead(workspaceId, user);
